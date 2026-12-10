@@ -1,0 +1,42 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Ejemplo de equipo BP",
+    "description": "Ejemplo de equipo BP",
+    "uuid": "df4d0926-21c3-43ab-af33-482e10d43e05",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "7b869af5-f75c-4c3f-a3e4-8b7316223ef3",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "product_type": "addon"
+  },
+  "dependencies": [
+    {
+      "uuid": "91a80fd7-8b99-4201-9383-8b5e8d954ee9",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

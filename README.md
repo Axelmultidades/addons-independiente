@@ -1,0 +1,25 @@
+# Addons independientes para Minecraft Bedrock
+
+Cada equipo desarrolla su addon en `addons/<nombre>/`. Cada addon puede validarse, empaquetarse y probarse por separado. Usamos un repositorio compartido en GitHub para revisar los cambios y detectar UUID duplicados entre equipos.
+
+```text
+addons/
+  ejemplo/
+    BP/            Behavior pack
+    RP/            Resource pack opcional
+    README.md      Propósito y pasos de prueba
+tools/addon.py     Creación, validación y empaquetado
+.github/           Verificación y plantilla de pull requests
+```
+
+Desde la raíz, con Python 3.12 y Git instalados:
+
+```powershell
+python tools/addon.py new equipo-decoracion --name "Decoración" --with-resources
+python tools/addon.py check equipo-decoracion
+python tools/addon.py build equipo-decoracion
+```
+
+Omite `--with-resources` cuando el addon solo necesite un behavior pack. El generador asigna UUID únicos y crea los manifiestos con Bedrock 1.21.90 como versión mínima inicial, tomada del addon vecino `navidad`. El empaquetado escribe `dist/equipo-decoracion.mcaddon`.
+
+Sigue la [guía de contribución](CONTRIBUTING.md) para publicar cambios y los [pasos del ejemplo](addons/ejemplo/README.md) para comprobar la instalación en el juego.

@@ -1,0 +1,9 @@
+/dist/
+__pycache__/
+*.py[cod]
+node_modules/
+.venv/
+.env
+*.mcpack
+*.mcaddon
+*.mcworld
