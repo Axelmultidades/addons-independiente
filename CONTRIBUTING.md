@@ -31,12 +31,14 @@ git switch -c feat/equipo-decoracion-faroles
 python tools/addon.py check equipo-decoracion
 python tools/addon.py build equipo-decoracion
 python tools/addon.py check
-git add addons/equipo-decoracion
+git add addons/equipo-decoracion dist/equipo-decoracion.mcaddon
 git commit -m "Añadir faroles al addon de decoración"
 git push -u origin feat/equipo-decoracion-faroles
 ```
 
 Importa el archivo de `dist/` en un mundo de prueba. Activa ese addon, junto con los packs que requiera, y comprueba la función modificada. Si el addon interactúa con otros, repite la prueba con esa combinación antes de instalarlo en el servidor.
+
+Cada addon tiene un solo paquete de entrega en `dist/<nombre>.mcaddon`. Al modificarlo, vuelve a empaquetarlo con el mismo nombre y elimina cualquier copia anterior identificada de ese addon cuando la nueva esté lista. Incluye el paquete actualizado con el código en el mismo commit o pull request. Para recuperar entregas anteriores, usa el historial de Git.
 
 Abre el pull request hacia `main`, completa la plantilla con los resultados y pide revisión. GitHub Actions comprueba JSON, manifiestos, UUID y la referencia de cada BP a su RP. Registra también la prueba dentro de Minecraft en el pull request. Avisa a los demás equipos en el PR si cambias herramientas compartidas o dependencias.
 

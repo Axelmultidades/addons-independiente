@@ -1,0 +1,57 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Control Spawn Mobs Hostilles BP",
+    "description": "Control Spawn Mobs Hostilles BP",
+    "uuid": "6070bb9f-641f-4ea0-89e4-ca3a754904a1",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "7379d600-f1ad-445e-b370-eb5d1167156f",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "69596a8c-9eb7-45dd-b4d1-db6cbec695f8",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "product_type": "addon"
+  },
+  "dependencies": [
+    {
+      "uuid": "b86b6f6a-2f26-4f0a-b2a7-6d71ff70d744",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from uuid import UUID, uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -95,15 +96,21 @@ def check(folder, seen):
 def build(folder, packs):
     output = ROOT / "dist" / f"{folder.name}.mcaddon"
     output.parent.mkdir(exist_ok=True)
-    with ZipFile(output, "w", ZIP_DEFLATED) as addon:
-        for pack in packs:
-            buffer = io.BytesIO()
-            with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
-                for path in sorted(pack.rglob("*")):
-                    relative = path.relative_to(pack)
-                    if path.is_file() and not any(part.startswith(".") for part in relative.parts):
-                        archive.write(path, relative.as_posix())
-            addon.writestr(f"{folder.name}_{pack.name}.mcpack", buffer.getvalue())
+    with NamedTemporaryFile(dir=output.parent, suffix=".tmp", delete=False) as temporary:
+        temporary_path = Path(temporary.name)
+    try:
+        with ZipFile(temporary_path, "w", ZIP_DEFLATED) as addon:
+            for pack in packs:
+                buffer = io.BytesIO()
+                with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+                    for path in sorted(pack.rglob("*")):
+                        relative = path.relative_to(pack)
+                        if path.is_file() and not any(part.startswith(".") for part in relative.parts):
+                            archive.write(path, relative.as_posix())
+                addon.writestr(f"{folder.name}_{pack.name}.mcpack", buffer.getvalue())
+        temporary_path.replace(output)
+    finally:
+        temporary_path.unlink(missing_ok=True)
     print(output.relative_to(ROOT))
 
 

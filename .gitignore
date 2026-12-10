@@ -1,4 +1,4 @@
-/dist/
+/dist/*
 __pycache__/
 *.py[cod]
 node_modules/
@@ -6,4 +6,5 @@ node_modules/
 .env
 *.mcpack
 *.mcaddon
+!/dist/*.mcaddon
 *.mcworld

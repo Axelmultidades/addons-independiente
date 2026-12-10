@@ -1,0 +1,16 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "control_efectos_mobs_hostiles:control"
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Control de efectos"
+      },
+      "minecraft:icon": "control_efectos_mobs_hostiles_control",
+      "minecraft:max_stack_size": 1,
+      "control_efectos_mobs_hostiles:activate": {}
+    }
+  }
+}

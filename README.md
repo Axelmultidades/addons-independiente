@@ -20,6 +20,16 @@ python tools/addon.py check equipo-decoracion
 python tools/addon.py build equipo-decoracion
 ```
 
-Omite `--with-resources` cuando el addon solo necesite un behavior pack. El generador asigna UUID únicos y crea los manifiestos con Bedrock 1.21.90 como versión mínima inicial, tomada del addon vecino `navidad`. El empaquetado escribe `dist/equipo-decoracion.mcaddon`.
+Omite `--with-resources` cuando el addon solo necesite un behavior pack. El generador asigna UUID únicos y crea los manifiestos con Bedrock 1.21.90 como versión mínima inicial, tomada del addon vecino `navidad`. El empaquetado reemplaza `dist/equipo-decoracion.mcaddon` en cada actualización. Incluye ese archivo con los cambios del addon para conservar las entregas anteriores en Git.
 
 Sigue la [guía de contribución](CONTRIBUTING.md) para publicar cambios y los [pasos del ejemplo](addons/ejemplo/README.md) para comprobar la instalación en el juego.
+
+## Addons del servidor
+
+| Addon | Prueba rápida |
+| --- | --- |
+| [control-spawn-mobs-hostilles](addons/control-spawn-mobs-hostilles/README.md) | Objeto de control para lanzar una oleada al instante. |
+| [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Objeto de control para reforzar hostiles y probar un zombi élite. |
+| [Luna de Sangre](addons/luna-de-sangre/README.md) | Luna roja y un zombi extra por cada cinco apariciones naturales elegibles de noche. |
+
+Los dos controles empiezan apagados y pueden usar el mismo calendario de días reales al activarlos agachado. Cada paquete se puede instalar por separado.

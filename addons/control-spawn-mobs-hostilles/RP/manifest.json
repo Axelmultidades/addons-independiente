@@ -1,0 +1,32 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Control Spawn Mobs Hostilles RP",
+    "description": "Control Spawn Mobs Hostilles RP",
+    "uuid": "b86b6f6a-2f26-4f0a-b2a7-6d71ff70d744",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "789cdeba-73f5-4f90-93d8-0e00a4e7a844",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "product_type": "addon"
+  }
+}

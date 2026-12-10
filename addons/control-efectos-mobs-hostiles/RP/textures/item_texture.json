@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "control_efectos_mobs_hostiles",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "control_efectos_mobs_hostiles_control": {
+      "textures": "textures/items/control_efectos_mobs_hostiles_control"
+    }
+  }
+}
