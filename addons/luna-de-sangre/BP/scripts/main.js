@@ -10,7 +10,7 @@ function isEnabled() {
     return world.getDynamicProperty("blood_moon_enabled") !== false;
 }
 
-registerBook("luna_de_sangre:open_book", () => new ModalFormData()
+registerBook("luna_de_sangre:libro", () => new ModalFormData()
     .title("Libro de Luna de Sangre")
     .toggle("Refuerzos nocturnos activos", { defaultValue: isEnabled() })
     .slider("Zombis extra (%)", 0, 100, { defaultValue: readNumber("bonus_percent", DEFAULT_PERCENT) })
