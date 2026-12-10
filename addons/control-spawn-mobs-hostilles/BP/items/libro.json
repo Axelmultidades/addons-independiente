@@ -1,0 +1,17 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "control_spawn_mobs_hostilles:libro"
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Libro de oleadas"
+      },
+      "minecraft:icon": "book_normal",
+      "minecraft:max_stack_size": 1,
+      "minecraft:interact_button": "Abrir configuraci?n",
+      "control_spawn_mobs_hostilles:open_book": {}
+    }
+  }
+}

@@ -10,11 +10,13 @@ En un mundo de prueba con trucos, ejecuta:
 
 ```mcfunction
 /tag @s add addon_admin
-/give @s control_efectos_mobs_hostiles:control
+/give @s control_efectos_mobs_hostiles:libro
 /time set midnight
 /summon zombie
 ```
 
-Usa el objeto en la mano cerca del zombi. El primer uso activa Resistencia I, el segundo puede convertir al zombi cercano en **Zombi élite** con Velocidad I y el tercero apaga el addon. El modo manual también afecta a hostiles nuevos. Los efectos duran hasta 20 minutos desde su aplicación. Apagar el addon detiene las nuevas mejoras.
+Usa el libro cerca del zombi. Selecciona **Desactivados**, un modo **Manual** o **Calendario real**. Puedes ajustar el nivel de Resistencia, la duración y la probabilidad de zombi élite. Selecciona **Manual · élites**, marca **Probar en hostiles cercanos** y guarda para convertir al zombi de prueba directamente. La probabilidad elegida se usa para las conversiones normales. Apagar el addon detiene las nuevas mejoras. Las ya aplicadas duran hasta que se cumpla su tiempo.
 
-Usa el objeto agachado para habilitar el calendario compartido con el addon de oleadas. Empieza apagado al instalarse. Desde el día real 14, los hostiles seleccionados reciben Resistencia I. Desde el día 21, cada zombi elegible tiene un 20 % de probabilidad de volverse élite. El calendario cambia de día a las 18:00 de Bolivia y protege los primeros 64 bloques alrededor del punto de aparición.
+El addon empieza apagado. En el calendario compartido con el addon de oleadas, los hostiles seleccionados reciben Resistencia desde el día real 14. Desde el día 21 se habilitan los élites. Los valores predeterminados son Resistencia I, 20 minutos y 20 % de probabilidad. El calendario cambia de día a las 18:00 de Bolivia y protege los primeros 64 bloques alrededor del punto de aparición.
+
+El objeto `control_efectos_mobs_hostiles:control` sigue disponible como atajo de prueba.

@@ -10,10 +10,12 @@ En un mundo de prueba con trucos, ejecuta:
 
 ```mcfunction
 /tag @s add addon_admin
-/give @s control_spawn_mobs_hostilles:control
+/give @s control_spawn_mobs_hostilles:libro
 /time set midnight
 ```
 
-Usa el objeto en la mano en terreno abierto. Cada uso pasa por una prueba de hasta 2, 3 y 4 mobs y después apaga el addon. La prueba manual genera una sola oleada en el momento. Requiere que la aparición de criaturas esté habilitada y que el mundo tenga una dificultad distinta de Pacífica.
+Usa el libro para seleccionar **Desactivadas**, una etapa **Manual** o **Calendario real**. Ajusta los mobs por oleada y el intervalo en días reales. Para probar al instante, selecciona una etapa manual, marca **Lanzar una oleada ahora** y guarda en terreno abierto. La prueba requiere que la aparición de criaturas esté habilitada y que el mundo tenga una dificultad distinta de Pacífica.
 
-Usa el objeto agachado para habilitar el calendario. Empieza apagado al instalarse. La primera activación del calendario fija la fecha de temporada compartida con el addon de efectos. El día cambia a las 18:00 de Bolivia. A los 7 días empiezan los grupos de hasta 2, a los 14 suben a 3 y a los 21 suben a 4. Se intenta una oleada por cada tres días reales desde el día 7, en la primera noche jugable de ese día. Quienes estén cerca comparten grupo y los primeros 64 bloques alrededor del punto de aparición quedan protegidos.
+El addon empieza apagado al instalarse. La primera activación del calendario fija la fecha de temporada compartida con el addon de efectos. El día cambia a las 18:00 de Bolivia. Con los ajustes predeterminados, a los 7 días empiezan los grupos de hasta 2, a los 14 suben a 3 y a los 21 suben a 4. Se intenta una oleada por cada tres días reales desde el día 7, en la primera noche jugable de ese día. Quienes estén cerca comparten grupo y los primeros 64 bloques alrededor del punto de aparición quedan protegidos.
+
+El objeto `control_spawn_mobs_hostilles:control` sigue disponible para recorrer las etapas manuales con cada uso y habilitar el calendario si se usa agachado.

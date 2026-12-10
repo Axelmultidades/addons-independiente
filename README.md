@@ -28,8 +28,8 @@ Sigue la [guía de contribución](CONTRIBUTING.md) para publicar cambios y los [
 
 | Addon | Prueba rápida |
 | --- | --- |
-| [control-spawn-mobs-hostilles](addons/control-spawn-mobs-hostilles/README.md) | Objeto de control para lanzar una oleada al instante. |
-| [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Objeto de control para reforzar hostiles y probar un zombi élite. |
-| [Luna de Sangre](addons/luna-de-sangre/README.md) | Luna roja y un zombi extra por cada cinco apariciones naturales elegibles de noche. |
+| [control-spawn-mobs-hostilles](addons/control-spawn-mobs-hostilles/README.md) | Libro para ajustar la cantidad y frecuencia de las oleadas y lanzar una de prueba. |
+| [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Libro para ajustar la resistencia, duración y probabilidad de élites. |
+| [Luna de Sangre](addons/luna-de-sangre/README.md) | Libro para activar los refuerzos nocturnos y ajustar el porcentaje de zombis extra. |
 
-Los dos controles empiezan apagados y pueden usar el mismo calendario de días reales al activarlos agachado. Cada paquete se puede instalar por separado.
+Los dos controles empiezan apagados y pueden usar el mismo calendario de días reales al seleccionarlo en sus libros. Cada paquete se puede instalar por separado.

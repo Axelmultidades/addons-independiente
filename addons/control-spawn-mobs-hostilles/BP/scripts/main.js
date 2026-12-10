@@ -1,5 +1,7 @@
 import { Difficulty, GameMode, system, world } from "@minecraft/server";
-import { currentStage, elapsedDays, isProtected, registerControl, seasonDay } from "./control.js";
+import { ModalFormData } from "@minecraft/server-ui";
+import { readNumber, registerBook } from "./book.js";
+import { currentStage, elapsedDays, isProtected, registerControl, seasonDay, setMode } from "./control.js";
 
 const OVERWORLD = "minecraft:overworld";
 const MOBS = ["minecraft:zombie", "minecraft:skeleton", "minecraft:spider"];
@@ -7,6 +9,7 @@ const WAVE_TAG = "hostile_wave";
 const GROUP_RADIUS = 48;
 const MAX_WAVE_MOBS = 8;
 const MAX_GROUPS_PER_NIGHT = 8;
+const MODES = [0, 1, 2, 3, "auto"];
 const SAFE_FLOORS = new Set([
     "minecraft:grass_block", "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:stone",
     "minecraft:deepslate", "minecraft:sand", "minecraft:red_sand", "minecraft:gravel",
@@ -28,7 +31,8 @@ function spawnWave(player, stage, players) {
     const active = dimension.getEntities({
         location: center, maxDistance: GROUP_RADIUS, tags: [WAVE_TAG],
     }).length;
-    const limit = Math.min(stage + 1, MAX_WAVE_MOBS - active);
+    const size = readNumber("wave_size", 0) || stage + 1;
+    const limit = Math.min(size, MAX_WAVE_MOBS - active);
     let spawned = 0;
     for (let attempt = 0; attempt < 24 && spawned < limit; attempt++) {
         const angle = Math.random() * Math.PI * 2;
@@ -58,11 +62,32 @@ function overworldPlayers() {
     return world.getPlayers().filter((player) => player.dimension.id === OVERWORLD);
 }
 
-registerControl("control_spawn_mobs_hostilles:activate", [1, 2, 3, 0], (player, stage) => {
+function testWave(player, stage) {
     const count = spawnWave(player, stage, overworldPlayers());
     player.sendMessage(count
         ? `Refuerzos de prueba: ${count}.`
         : "Sin refuerzos. Prueba de noche, en terreno abierto y con la aparición de criaturas habilitada.");
+}
+
+registerControl("control_spawn_mobs_hostilles:activate", [1, 2, 3, 0], testWave);
+registerBook("control_spawn_mobs_hostilles:open_book", () => new ModalFormData()
+    .title("Libro de oleadas")
+    .dropdown("Estado de las oleadas", ["Desactivadas", "Manual · etapa 1", "Manual · etapa 2",
+        "Manual · etapa 3", "Calendario real"], {
+        defaultValueIndex: Math.max(0, MODES.indexOf(world.getDynamicProperty("mode") === "auto"
+            ? "auto" : readNumber("mode", 0))),
+    })
+    .slider("Mobs por oleada (0 = según etapa)", 0, MAX_WAVE_MOBS, { defaultValue: readNumber("wave_size", 0) })
+    .slider("Intervalo del calendario (días reales)", 1, 14, { defaultValue: readNumber("wave_interval", 3) })
+    .toggle("Lanzar una oleada ahora (modo manual)")
+    .submitButton("Guardar"), (player, [selection, size, interval, test]) => {
+    const mode = MODES[Number(selection)];
+    if (mode === undefined || typeof size !== "number" || typeof interval !== "number") return;
+    setMode(mode);
+    world.setDynamicProperty("wave_size", size);
+    world.setDynamicProperty("wave_interval", interval);
+    player.sendMessage("Configuración de oleadas guardada.");
+    if (test === true && typeof mode === "number" && mode > 0) testWave(player, mode);
 });
 
 system.runInterval(() => {
@@ -71,7 +96,7 @@ system.runInterval(() => {
     const elapsed = elapsedDays();
     const day = seasonDay();
     const time = world.getTimeOfDay();
-    if (!stage || (elapsed - 7) % 3 !== 0 || time < 13000 || time >= 23000
+    if (!stage || (elapsed - 7) % readNumber("wave_interval", 3) !== 0 || time < 13000 || time >= 23000
         || world.getDynamicProperty("last_wave_day") === day) return;
 
     const players = overworldPlayers();

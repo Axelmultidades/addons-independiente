@@ -24,6 +24,15 @@ export function isProtected(location) {
     return (location.x - spawn.x) ** 2 + (location.z - spawn.z) ** 2 < 64 ** 2;
 }
 
+export function setMode(mode) {
+    if (mode === "auto") {
+        const objective = world.scoreboard.getObjective(OBJECTIVE)
+            ?? world.scoreboard.addObjective(OBJECTIVE, "Temporada hostil");
+        if (!objective.hasParticipant("start")) objective.setScore("start", seasonDay());
+    }
+    world.setDynamicProperty(MODE_PROPERTY, mode);
+}
+
 export function registerControl(component, manualStages, onManual) {
     let lastUse = -20;
     system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
@@ -36,16 +45,13 @@ export function registerControl(component, manualStages, onManual) {
                 if (system.currentTick - lastUse < 12) return;
                 lastUse = system.currentTick;
                 if (source.isSneaking) {
-                    const objective = world.scoreboard.getObjective(OBJECTIVE)
-                        ?? world.scoreboard.addObjective(OBJECTIVE, "Temporada hostil");
-                    if (!objective.hasParticipant("start")) objective.setScore("start", seasonDay());
-                    world.setDynamicProperty(MODE_PROPERTY, "auto");
+                    setMode("auto");
                     source.sendMessage(`Calendario real activado. Etapa actual: ${currentStage()}.`);
                     return;
                 }
                 const mode = world.getDynamicProperty(MODE_PROPERTY);
                 const stage = manualStages[(manualStages.indexOf(mode) + 1) % manualStages.length];
-                world.setDynamicProperty(MODE_PROPERTY, stage);
+                setMode(stage);
                 source.sendMessage(stage ? `Prueba manual: etapa ${stage}.` : "Addon desactivado.");
                 if (stage) onManual(source, stage);
             },
