@@ -34,7 +34,7 @@ async function openDiaryMenu(player) {
     const form = new ActionFormData()
       .title("Diario y Radar del Realm")
       .body(`§7Día real: §f${ctx.season.getRealDay()} §8| §eFase ${phase} (${PHASE_NAMES[phase]})\n§7Monedas: §6${ctx.economy.getCoins(player)}\n§7Progresión 100 % automática por días reales.`)
-      .button("§1§lRadar y Pines Privados", "textures/items/compass_item")
+      .button("§1§lMinimapa y Lugares", "textures/items/compass_item")
       .button("§0§lEstado de Temporada", "textures/items/clock_item");
     if (isDev) form.button("§5§l[DEV] Centro de Pruebas QA", "textures/items/catalizador_jefe");
 

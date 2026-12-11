@@ -14,8 +14,8 @@
         "should_darken_sky": true,
         "hud_range": 96
       },
-      "minecraft:scale": { "value": 0.65 },
-      "minecraft:collision_box": { "width": 3.4, "height": 2.4 },
+      "minecraft:scale": { "value": 1.0 },
+      "minecraft:collision_box": { "width": 2.8, "height": 2.2 },
       "minecraft:movement": { "value": 0.42 },
       "minecraft:flying_speed": { "value": 0.42 },
       "minecraft:can_fly": {},

@@ -47,11 +47,11 @@ export const ITEM_META = {
   "realm_modpack:arco_escarcha": {
     icon: "textures/items/arco_escarcha",
     rarity: "§5Épico",
-    summary: "Dispara un rayo glacial perforante (hasta 30m) que congela y ralentiza objetivos.",
+    summary: "Arco real tensable: dispara flechas de escarcha que explotan en hielo al impactar.",
     lore: [
-      "§5Rareza: Épico §8| §7Consume 1 flecha",
-      "§eUsar: §fRayo glacial 30m (hasta 3 enemigos)",
-      "§7Aplica Lentitud III + Debilidad · CD 1.2s",
+      "§5Rareza: Épico §8| §7Arco real con flechas",
+      "§eMantén Usar: §fTensa y dispara flecha glacial",
+      "§7Impacto en área (3.5m): Lentitud III + Debilidad",
     ],
   },
   "realm_modpack:amuleto_vitalidad": {
@@ -67,31 +67,31 @@ export const ITEM_META = {
   "realm_modpack:espada_matadragones": {
     icon: "textures/items/espada_matadragones",
     rarity: "§6Mítico",
-    summary: "Hoja legendaria: +12 de daño a dragones y descarga relámpagos en área al usarla.",
+    summary: "Hoja legendaria: +12 daño a dragones; al usar lanza aliento frontal y cae un rayo donde miras.",
     lore: [
       "§6Rareza: Mítico §8| §7Daño base: 9",
       "§bPasiva: §f+12 daño a Dragones · +6 a Jefes",
-      "§eUsar: §fTormenta Matadragones (rayos) · CD 10s",
+      "§eUsar: §fAliento frontal + Rayo en mira · CD 10s",
     ],
   },
   "realm_modpack:hoja_marchita": {
     icon: "textures/items/hoja_marchita",
     rarity: "§6Mítico",
-    summary: "Aplica Descomposición II al golpear y drena vida en área con su pulso sombrío.",
+    summary: "Aplica Descomposición II al golpear y dispara una Calavera Wither que drena vida.",
     lore: [
       "§6Rareza: Mítico §8| §7Daño base: 8",
       "§bPasiva: §fDescomposición II + Debilidad",
-      "§eUsar: §fPulso Marchito 8m (+4 HP al portador) · CD 10s",
+      "§eUsar: §fDispara Calavera Wither + robo vida · CD 8s",
     ],
   },
   "realm_modpack:maza_sonica": {
     icon: "textures/items/maza_sonica",
     rarity: "§6Mítico",
-    summary: "Onda sónica devastadora de 9m que rompe bloqueos enemigos (cráter controlado en Fase 2+).",
+    summary: "Dispara un rayo sónico del Warden de 18m que atraviesa y destruye bloques en esa dirección.",
     lore: [
       "§6Rareza: Mítico §8| §7Daño base: 9",
       "§bPasiva: §fRalentiza al impactar",
-      "§eUsar: §fExplosión Sónica 9m (14 daño) · CD 12s",
+      "§eUsar: §fBoom Sónico 18m (destruye bloques) · CD 10s",
     ],
   },
   "realm_modpack:piedra_enlace": {

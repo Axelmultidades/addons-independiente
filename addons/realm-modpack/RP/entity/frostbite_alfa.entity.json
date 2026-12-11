@@ -5,8 +5,10 @@
       "identifier": "realm_modpack:frostbite_alfa",
       "materials": { "default": "entity_alphatest" },
       "textures": { "default": "textures/entity/frostbite_alfa" },
-      "geometry": { "default": "geometry.humanoid.custom" },
-      "render_controllers": ["controller.render.default"]
+      "geometry": { "default": "geometry.rmp_frostbite_alfa" },
+      "animations": { "walk": "animation.rmp.biped_walk" },
+      "scripts": { "animate": ["walk"] },
+      "render_controllers": ["controller.render.rmp_boss"]
     }
   }
 }

@@ -276,7 +276,11 @@ export function createBossesModule(ctx) {
     if (!canApplyForm(player, res) || res.selection === undefined) return;
     clearActiveBosses();
     const [key, variant] = options[res.selection];
-    spawnBoss(key, player.dimension, { x: player.location.x + 6, y: player.location.y, z: player.location.z + 6 }, variant);
+    const view = player.getViewDirection();
+    const tx = Math.floor(player.location.x + view.x * 7);
+    const tz = Math.floor(player.location.z + view.z * 7);
+    const pos = findSafeSurface(player.dimension, tx, tz) ?? { x: tx + 0.5, y: player.location.y, z: tz + 0.5 };
+    spawnBoss(key, player.dimension, pos, variant);
   }
 
   // Habilidades periódicas de jefes, fase de furia y caos controlado lejos del spawn.
@@ -336,7 +340,7 @@ export function createBossesModule(ctx) {
 
       if (system.currentTick - info.lastActionTick < 90) continue;
       info.lastActionTick = system.currentTick;
-      const chaosAllowed = ctx.season.getPhase() >= 2 && !isSpawnProtected(loc, 150);
+      const chaosAllowed = !isSpawnProtected(loc, 120);
 
       if (info.defKey === "wither_ceniza") {
         try {

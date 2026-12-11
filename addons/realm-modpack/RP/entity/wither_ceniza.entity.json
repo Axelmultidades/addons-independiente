@@ -3,21 +3,12 @@
   "minecraft:client_entity": {
     "description": {
       "identifier": "realm_modpack:wither_ceniza",
-      "materials": { "default": "wither_boss", "armor": "wither_boss_armor" },
-      "textures": {
-        "default": "textures/entity/wither_boss/wither",
-        "armor_white": "textures/entity/wither_boss/wither_armor_white",
-        "armor_blue": "textures/entity/wither_boss/wither_armor_blue",
-        "invulnerable": "textures/entity/wither_boss/wither_invulnerable"
-      },
-      "geometry": { "default": "geometry.witherBoss", "armor": "geometry.witherBoss.armor.v1.8" },
-      "animations": {
-        "scale": "animation.wither_boss.scale",
-        "move": "animation.wither_boss.move",
-        "look_at_target": "animation.wither_boss.look_at_target"
-      },
-      "animation_controllers": [{ "move": "controller.animation.wither_boss.move" }],
-      "render_controllers": ["controller.render.wither_boss"]
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/wither_ceniza" },
+      "geometry": { "default": "geometry.rmp_wither_ceniza" },
+      "animations": { "hover": "animation.rmp.wither_hover" },
+      "scripts": { "animate": ["hover"] },
+      "render_controllers": ["controller.render.rmp_boss"]
     }
   }
 }

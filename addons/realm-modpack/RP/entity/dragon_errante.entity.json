@@ -3,21 +3,12 @@
   "minecraft:client_entity": {
     "description": {
       "identifier": "realm_modpack:dragon_errante",
-      "materials": { "default": "dragon" },
-      "textures": {
-        "default": "textures/entity/ender_dragon/dragon",
-        "distort": "textures/entity/ender_dragon/dragon_exploding"
-      },
-      "geometry": { "default": "geometry.ender_dragon" },
-      "animations": { "fly": "animation.ender_dragon.fly" },
-      "animation_controllers": [{ "fly": "controller.animation.ender_dragon.fly" }],
-      "scripts": {
-        "pre_animation": [
-          "variable.wing_flap = math.sin(query.life_time * 76.68);",
-          "variable.death_factor = query.is_alive ? 0.0 : 1.0;"
-        ]
-      },
-      "render_controllers": ["controller.render.ender_dragon"]
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/dragon_errante" },
+      "geometry": { "default": "geometry.rmp_dragon_errante" },
+      "animations": { "fly": "animation.rmp.dragon_fly" },
+      "scripts": { "animate": ["fly"] },
+      "render_controllers": ["controller.render.rmp_boss"]
     }
   }
 }

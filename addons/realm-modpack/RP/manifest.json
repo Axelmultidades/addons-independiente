@@ -2,17 +2,17 @@
   "format_version": 2,
   "header": {
     "name": "Realm Modpack RP",
-    "description": "Recursos del modpack unificado: radar HUD, nieblas dinámicas, biomas cliente, modelos, animaciones y texturas.",
+    "description": "Recursos del modpack unificado: minimapa HUD, Vibrant Visuals, nieblas dinámicas, modelos, animaciones y texturas.",
     "uuid": "10b20272-42b5-4b61-aab3-f03160e4cc76",
     "version": [
       1,
       0,
-      2
+      3
     ],
     "min_engine_version": [
       1,
       21,
-      110
+      120
     ]
   },
   "modules": [
@@ -22,9 +22,12 @@
       "version": [
         1,
         0,
-        2
+        3
       ]
     }
+  ],
+  "capabilities": [
+    "pbr"
   ],
   "metadata": {
     "product_type": "addon"

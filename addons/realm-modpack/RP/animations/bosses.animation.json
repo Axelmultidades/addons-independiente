@@ -1,0 +1,30 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.rmp.biped_walk": {
+      "loop": true,
+      "bones": {
+        "leftarm": { "rotation": ["-math.sin(query.modified_distance_moved * 38.17) * 35", 0, 0] },
+        "rightarm": { "rotation": ["math.sin(query.modified_distance_moved * 38.17) * 35", 0, 0] },
+        "leftleg": { "rotation": ["math.sin(query.modified_distance_moved * 38.17) * 35", 0, 0] },
+        "rightleg": { "rotation": ["-math.sin(query.modified_distance_moved * 38.17) * 35", 0, 0] }
+      }
+    },
+    "animation.rmp.wither_hover": {
+      "loop": true,
+      "bones": {
+        "body": { "position": [0, "math.sin(query.life_time * 180) * 2.5", 0] },
+        "tail": { "rotation": ["15 + math.sin(query.life_time * 240) * 10", 0, 0] }
+      }
+    },
+    "animation.rmp.dragon_fly": {
+      "loop": true,
+      "bones": {
+        "body": { "position": [0, "math.sin(query.life_time * 160) * 2.0", 0] },
+        "wing_left": { "rotation": [0, 0, "math.sin(query.life_time * 280) * 28"] },
+        "wing_right": { "rotation": [0, 0, "-math.sin(query.life_time * 280) * 28"] },
+        "tail": { "rotation": ["math.sin(query.life_time * 220) * 12", 0, 0] }
+      }
+    }
+  }
+}

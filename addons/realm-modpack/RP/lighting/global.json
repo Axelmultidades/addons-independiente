@@ -1,0 +1,17 @@
+{
+  "format_version": "1.21.40",
+  "minecraft:lighting_settings": {
+    "directional_lights": {
+      "orbital": {
+        "sun": {
+          "illuminance": 120000,
+          "color": [1.0, 0.94, 0.82]
+        },
+        "moon": {
+          "illuminance": 2.2,
+          "color": [0.58, 0.72, 1.0]
+        }
+      }
+    }
+  }
+}

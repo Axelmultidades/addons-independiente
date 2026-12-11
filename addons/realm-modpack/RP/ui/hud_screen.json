@@ -3,10 +3,10 @@
 
   "realm_radar_hud": {
     "type": "panel",
-    "anchor_from": "top_middle",
-    "anchor_to": "top_middle",
-    "offset": [0, 4],
-    "size": [310, 30],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
+    "offset": [-6, 6],
+    "size": [146, 134],
     "$update_string": "RMP_HUD:",
     "controls": [
       {
@@ -37,7 +37,7 @@
         "radar_bg": {
           "type": "image",
           "texture": "textures/ui/hud_tip_text_background",
-          "alpha": 0.78,
+          "alpha": 0.84,
           "size": ["100%", "100%"],
           "anchor_from": "center",
           "anchor_to": "center",
@@ -61,8 +61,9 @@
           "anchor_from": "center",
           "anchor_to": "center",
           "offset": [0, 0],
-          "size": [300, 26],
-          "font_scale_factor": 0.80,
+          "size": [138, 126],
+          "font_scale_factor": 0.74,
+          "line_padding": -1,
           "layer": 2,
           "bindings": [
             {
@@ -77,12 +78,34 @@
     ]
   },
 
+  "hud_title_text": {
+    "modifications": [
+      {
+        "array_name": "bindings",
+        "operation": "insert_back",
+        "value": [
+          {
+            "binding_name": "#hud_title_text_string"
+          },
+          {
+            "binding_type": "view",
+            "source_property_name": "((#hud_title_text_string - 'RMP_HUD:') = #hud_title_text_string)",
+            "target_property_name": "#visible"
+          }
+        ]
+      }
+    ]
+  },
+
   "hud_title_text/title_frame/title": {
     "modifications": [
       {
         "array_name": "bindings",
         "operation": "insert_back",
         "value": [
+          {
+            "binding_name": "#hud_title_text_string"
+          },
           {
             "binding_type": "view",
             "source_property_name": "((#hud_title_text_string - 'RMP_HUD:') = #hud_title_text_string)",

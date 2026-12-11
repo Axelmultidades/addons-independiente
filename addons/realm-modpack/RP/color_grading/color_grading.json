@@ -1,0 +1,23 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:color_grading_settings": {
+    "description": { "identifier": "realm_modpack:cinematic_grading" },
+    "color_grading": {
+      "midtones": {
+        "contrast": [1.14, 1.14, 1.14],
+        "gain": [1.02, 1.01, 1.0],
+        "gamma": [1.0, 1.0, 1.0],
+        "offset": [0.0, 0.0, 0.0],
+        "saturation": [1.12, 1.12, 1.12]
+      },
+      "temperature": {
+        "enabled": true,
+        "temperature": 6200,
+        "type": "color_temperature"
+      }
+    },
+    "tone_mapping": {
+      "operator": "generic"
+    }
+  }
+}

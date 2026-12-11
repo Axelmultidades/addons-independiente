@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.40",
+  "minecraft:atmosphere_settings": {
+    "description": { "identifier": "realm_modpack:cinematic_atmosphere" },
+    "horizon_blend_stops": {
+      "min": 0.0,
+      "start": 0.18,
+      "mie_start": 0.45,
+      "max": 1.0
+    },
+    "rayleigh_strength": 1.25,
+    "sun_mie_strength": 1.35,
+    "moon_mie_strength": 1.15,
+    "sun_glare_shape": 0.55,
+    "sky_zenith_color": [0.12, 0.34, 0.78],
+    "sky_horizon_color": [0.76, 0.84, 0.94]
+  }
+}
