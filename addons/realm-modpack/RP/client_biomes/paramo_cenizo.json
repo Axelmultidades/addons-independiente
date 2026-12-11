@@ -1,0 +1,11 @@
+{
+  "format_version": "1.21.40",
+  "minecraft:client_biome": {
+    "description": { "identifier": "realm_modpack:paramo_cenizo" },
+    "components": {
+      "minecraft:sky_color": { "sky_color": "#64615E" },
+      "minecraft:fog_appearance": { "fog_identifier": "realm_modpack:fog_cenizo" },
+      "minecraft:water_appearance": { "surface_color": "#454D4F" }
+    }
+  }
+}

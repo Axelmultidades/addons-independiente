@@ -28,6 +28,7 @@ Sigue la [guía de contribución](CONTRIBUTING.md) para publicar cambios y los [
 
 | Addon | Prueba rápida |
 | --- | --- |
+| [Realm Modpack (Unificado)](addons/realm-modpack/README.md) | Paquete para el Realm con temporada real, radar HUD, mercaderes, biomas, jefes, arsenal, viaje y trineo. |
 | [control-spawn-mobs-hostilles](addons/control-spawn-mobs-hostilles/README.md) | Libro para ajustar la cantidad y frecuencia de las oleadas y lanzar una de prueba. |
 | [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Libro para ajustar la resistencia, duración y probabilidad de élites. |
 | [Luna de Sangre](addons/luna-de-sangre/README.md) | Libro para activar los refuerzos nocturnos y ajustar el porcentaje de zombis extra. |

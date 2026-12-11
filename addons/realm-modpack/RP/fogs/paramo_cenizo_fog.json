@@ -1,0 +1,20 @@
+{
+  "format_version": "1.16.100",
+  "minecraft:fog_settings": {
+    "description": { "identifier": "realm_modpack:fog_cenizo" },
+    "distance": {
+      "air": {
+        "fog_start": 0.4,
+        "fog_end": 0.95,
+        "fog_color": "#6E6A66",
+        "render_distance_type": "render"
+      },
+      "weather": {
+        "fog_start": 0.15,
+        "fog_end": 0.7,
+        "fog_color": "#4E4B48",
+        "render_distance_type": "render"
+      }
+    }
+  }
+}

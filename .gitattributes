@@ -1,0 +1,11 @@
+* text=auto
+*.json text eol=lf
+*.js text eol=lf
+*.py text eol=lf
+*.lang text eol=lf
+*.mcfunction text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.png binary
+*.mcaddon binary
+*.mcpack binary

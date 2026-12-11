@@ -1,0 +1,38 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "realm_modpack:wither_ceniza",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "components": {
+      "minecraft:type_family": { "family": ["monster", "undead", "boss", "wither_ceniza"] },
+      "minecraft:health": { "value": 280, "max": 280 },
+      "minecraft:boss": {
+        "name": "§8Wither de Ceniza",
+        "should_darken_sky": true,
+        "hud_range": 72
+      },
+      "minecraft:collision_box": { "width": 0.9, "height": 3.5 },
+      "minecraft:movement": { "value": 0.34 },
+      "minecraft:flying_speed": { "value": 0.34 },
+      "minecraft:can_fly": {},
+      "minecraft:movement.fly": {},
+      "minecraft:navigation.fly": { "can_path_over_water": true, "can_path_from_air": true },
+      "minecraft:attack": { "damage": 11, "effect_name": "wither", "effect_duration": 5 },
+      "minecraft:knockback_resistance": { "value": 0.85 },
+      "minecraft:fire_immune": {},
+      "minecraft:persistent": {},
+      "minecraft:physics": { "has_collision": true, "has_gravity": false },
+      "minecraft:follow_range": { "value": 56, "max": 56 },
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 1,
+        "must_see": false,
+        "entity_types": [{ "filters": { "test": "is_family", "subject": "other", "value": "player" }, "max_dist": 56 }]
+      },
+      "minecraft:behavior.melee_attack": { "priority": 2, "track_target": true },
+      "minecraft:behavior.float_wander": { "priority": 4, "must_reach": false }
+    }
+  }
+}

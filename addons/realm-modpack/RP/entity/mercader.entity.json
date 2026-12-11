@@ -1,0 +1,12 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "realm_modpack:mercader",
+      "materials": { "default": "entity_alphatest" },
+      "textures": { "default": "textures/entity/villager2/villager" },
+      "geometry": { "default": "geometry.villager_v2" },
+      "render_controllers": ["controller.render.default"]
+    }
+  }
+}

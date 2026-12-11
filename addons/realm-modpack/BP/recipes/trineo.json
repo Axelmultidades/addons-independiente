@@ -1,0 +1,15 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": { "identifier": "realm_modpack:trineo" },
+    "tags": ["crafting_table"],
+    "unlock": [{ "item": "minecraft:diamond" }],
+    "pattern": ["TDT", "TTT", "H H"],
+    "key": {
+      "T": { "tag": "minecraft:planks" },
+      "D": { "item": "minecraft:diamond" },
+      "H": { "item": "minecraft:iron_ingot" }
+    },
+    "result": { "item": "realm_modpack:trineo", "count": 1 }
+  }
+}

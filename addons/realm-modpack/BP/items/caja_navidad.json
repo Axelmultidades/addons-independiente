@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:caja_navidad",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "§aCaja Festiva Invernal" },
+      "minecraft:icon": "rmp_caja_navidad",
+      "minecraft:max_stack_size": 8,
+      "realm_modpack:caja_navidad": {}
+    }
+  }
+}

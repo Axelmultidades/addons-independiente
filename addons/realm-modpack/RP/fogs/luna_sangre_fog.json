@@ -1,0 +1,20 @@
+{
+  "format_version": "1.16.100",
+  "minecraft:fog_settings": {
+    "description": { "identifier": "realm_modpack:fog_luna_sangre" },
+    "distance": {
+      "air": {
+        "fog_start": 0.12,
+        "fog_end": 0.65,
+        "fog_color": "#5C1018",
+        "render_distance_type": "render"
+      },
+      "weather": {
+        "fog_start": 0.08,
+        "fog_end": 0.5,
+        "fog_color": "#440B10",
+        "render_distance_type": "render"
+      }
+    }
+  }
+}
