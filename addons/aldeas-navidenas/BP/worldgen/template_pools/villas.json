@@ -1,0 +1,48 @@
+{
+  "format_version": "1.21.120",
+  "minecraft:template_pool": {
+    "description": { "identifier": "aldeas_navidenas:villas" },
+    "elements": [
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "aldeas_navidenas/villa_acebo",
+          "projection": "rigid"
+        },
+        "weight": 1
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "aldeas_navidenas/villa_abeto",
+          "projection": "rigid"
+        },
+        "weight": 1
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "aldeas_navidenas/villa_mercado",
+          "projection": "rigid"
+        },
+        "weight": 1
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "aldeas_navidenas/villa_ladera",
+          "projection": "rigid"
+        },
+        "weight": 1
+      },
+      {
+        "element": {
+          "element_type": "minecraft:single_pool_element",
+          "location": "aldeas_navidenas/villa_campanas",
+          "projection": "rigid"
+        },
+        "weight": 1
+      }
+    ]
+  }
+}

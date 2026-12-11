@@ -1,0 +1,22 @@
+{
+  "format_version": "1.21.120",
+  "minecraft:jigsaw": {
+    "description": { "identifier": "aldeas_navidenas:villa_navidad" },
+    "biome_filters": [
+      {
+        "any_of": [
+          { "test": "has_biome_tag", "operator": "==", "value": "plains" },
+          { "test": "has_biome_tag", "operator": "==", "value": "ice_plains" }
+        ]
+      }
+    ],
+    "step": "surface_structures",
+    "terrain_adaptation": "beard_thin",
+    "start_pool": "aldeas_navidenas:villas",
+    "start_jigsaw_name": "aldeas_navidenas:inicio",
+    "max_depth": 1,
+    "start_height": { "type": "constant", "value": { "absolute": -5 } },
+    "heightmap_projection": "world_surface",
+    "dimension_padding": 8
+  }
+}

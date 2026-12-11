@@ -32,5 +32,7 @@ Sigue la [guía de contribución](CONTRIBUTING.md) para publicar cambios y los [
 | [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Libro para ajustar la resistencia, duración y probabilidad de élites. |
 | [Luna de Sangre](addons/luna-de-sangre/README.md) | Libro para activar los refuerzos nocturnos y ajustar el porcentaje de zombis extra. |
 | [Trineo](addons/trineo/README.md) | Vehículo fabricable que se engancha al lobo domesticado del jugador. |
+| [Aldeas Navideñas](addons/aldeas-navidenas/README.md) | Poblados nuevos con casas grandes, tejados nevados y una plaza iluminada. |
+| [Radio](addons/radio/README.md) | Radio portátil con selección de pistas y conversión de MP3 a OGG. |
 
 Los dos controles empiezan apagados y pueden usar el mismo calendario de días reales al seleccionarlo en sus libros. Cada paquete se puede instalar por separado.

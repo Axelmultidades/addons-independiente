@@ -1,0 +1,16 @@
+{
+  "format_version": "1.21.120",
+  "minecraft:structure_set": {
+    "description": { "identifier": "aldeas_navidenas:villas_navidenas" },
+    "placement": {
+      "type": "minecraft:random_spread",
+      "salt": 53719283,
+      "separation": 10,
+      "spacing": 28,
+      "spread_type": "linear"
+    },
+    "structures": [
+      { "structure": "aldeas_navidenas:villa_navidad", "weight": 1 }
+    ]
+  }
+}

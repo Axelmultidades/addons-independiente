@@ -1,0 +1,13 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": { "identifier": "radio:radio" },
+    "tags": ["crafting_table"],
+    "ingredients": [
+      { "item": "minecraft:noteblock" },
+      { "item": "minecraft:copper_ingot" },
+      { "item": "minecraft:redstone" }
+    ],
+    "result": { "item": "radio:radio", "count": 1 }
+  }
+}
