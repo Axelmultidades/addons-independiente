@@ -175,6 +175,8 @@ export function createSeasonCore() {
       .button("§1§lDías y fases", "textures/items/clock_item")
       .button("§4§lInvocar jefe de prueba", "textures/items/catalizador_jefe")
       .button("§6Construir casino a 36 bloques hacia donde miras", "textures/items/corazon_gremio");
+    const bloodMoonActive = ctx.bosses.isBloodMoonActive();
+    form.button(bloodMoonActive ? "§4Terminar Luna de Sangre" : "§4Probar Luna de Sangre", "textures/items/clock_item");
     if (DEV_MODE) {
       form.button("§2§lEconomía y Tienda QA", "textures/items/emerald")
         .button("§4§lEventos QA", "textures/items/catalizador_jefe")
@@ -197,10 +199,13 @@ export function createSeasonCore() {
       } else {
         player.sendMessage("§eBusca terreno bastante plano en el Overworld, a más de 120 bloques del spawn, y mira hacia el sitio.");
       }
-    } else if (DEV_MODE && res.selection === 3) await devEconomyMenu(player, ctx);
-    else if (DEV_MODE && res.selection === 4) await devEventsMenu(player, ctx);
-    else if (DEV_MODE && res.selection === 5) await devKitsMenu(player);
-    else if (DEV_MODE && res.selection === 6) await devStructuresMenu(player, ctx);
+    } else if (res.selection === 3) {
+      if (bloodMoonActive && ctx.bosses.isBloodMoonActive()) ctx.bosses.endBloodMoon();
+      else if (!bloodMoonActive && !ctx.bosses.isBloodMoonActive()) ctx.bosses.triggerBloodMoon(true);
+    } else if (DEV_MODE && res.selection === 4) await devEconomyMenu(player, ctx);
+    else if (DEV_MODE && res.selection === 5) await devEventsMenu(player, ctx);
+    else if (DEV_MODE && res.selection === 6) await devKitsMenu(player);
+    else if (DEV_MODE && res.selection === 7) await devStructuresMenu(player, ctx);
   }
 
   async function devTimeMenu(player) {

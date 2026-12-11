@@ -3,6 +3,8 @@ import { ActionFormData } from "@minecraft/server-ui";
 import { canApplyForm, consumeMainhand, dimKey, distSq, findSafeSurface, giveOrDrop, isSpawnProtected, playSoundSafe } from "../core/utils.js";
 
 const REEL = "realm_modpack:casino_rodillo";
+const CONTROL = "realm_modpack:casino_control";
+const MACHINE_OFFSETS = [-12, -7, -2, 3, 8];
 const PRICE = 5;
 const PENDING = "rmp_casino_pending";
 const HEART_CLAIMED = "rmp_casino_heart";
@@ -66,6 +68,12 @@ function hasReels(dimension, origin) {
   }
 }
 
+function installControl(dimension, origin) {
+  const location = { x: origin.x + 1, y: origin.y - 1, z: origin.z };
+  const block = dimension.getBlock(location);
+  if (block?.typeId === "minecraft:polished_blackstone") block.setType(CONTROL);
+}
+
 export function createCasinoModule(ctx) {
   const active = new Map();
   const menus = new Set();
@@ -86,8 +94,19 @@ export function createCasinoModule(ctx) {
 
   async function openMachine(player, block) {
     if (!player.isValid || menus.has(player.id)) return;
-    const { dimension, location, permutation } = block;
-    const origin = { ...location, x: location.x - Number(permutation.getState("realm_modpack:reel")) };
+    const { dimension, location, permutation, typeId } = block;
+    const origin = typeId === CONTROL
+      ? { x: location.x - 1, y: location.y + 1, z: location.z }
+      : { ...location, x: location.x - Number(permutation.getState("realm_modpack:reel")) };
+    if (!hasReels(dimension, origin)) {
+      player.sendMessage("§cEsta máquina necesita sus tres rodillos para funcionar.");
+      return;
+    }
+    try {
+      installControl(dimension, origin);
+    } catch {
+      // La interacción directa con los rodillos sigue disponible.
+    }
     const key = `${dimension.id}:${origin.x},${origin.y},${origin.z}`;
     if (active.has(key) || [...active.values()].some((spin) => spin.playerId === player.id)) {
       player.sendMessage("§eYa hay una tirada en curso.");
@@ -156,6 +175,25 @@ export function createCasinoModule(ctx) {
       }
     }
   }, 2);
+
+  system.runInterval(() => {
+    const players = world.getPlayers().filter((player) => player.isValid && player.dimension.id === "minecraft:overworld");
+    if (!players.length) return;
+    const dimension = world.getDimension("overworld");
+    for (const pin of ctx.radar.getGlobalPins()) {
+      if (pin.dim !== "overworld" || !pin.id.startsWith("casino_")) continue;
+      if (!players.some((player) => distSq(player.location, pin) <= 56 ** 2)) continue;
+      for (const offset of MACHINE_OFFSETS) {
+        const origin = { x: pin.x + offset, y: pin.y + 1, z: pin.z + 17 };
+        if (!hasReels(dimension, origin)) continue;
+        try {
+          installControl(dimension, origin);
+        } catch {
+          // Vuelve a comprobar la máquina cuando el chunk esté cargado.
+        }
+      }
+    }
+  }, 60);
 
   function refreshHeart(player) {
     if (!player.isValid || player.getDynamicProperty(HEART_CLAIMED) !== true) return;
@@ -258,13 +296,15 @@ export function createCasinoModule(ctx) {
             }
           }
         }
-        for (const left of [-12, -7, -2, 3, 8]) {
+        for (const left of MACHINE_OFFSETS) {
           for (let dx = left - 1; dx <= left + 3; dx++) {
             for (let dy = 1; dy <= 3; dy++) put(dx, dy, 6, dy === 3 ? "oxidized_cut_copper" : "polished_blackstone");
           }
           put(left + 1, 1, 4, "red_wool");
           put(left + 1, 3, 5, "shroomlight");
-          for (const index of [0, 1, 2]) setReel(dimension, { x: x + left, y: y + 2, z: z + 6 }, index, 3 + index, true);
+          const origin = { x: x + left, y: y + 2, z: z + 6 };
+          for (const index of [0, 1, 2]) setReel(dimension, origin, index, 3 + index, true);
+          installControl(dimension, origin);
         }
         for (let dx = -12; dx <= 12; dx++) {
           for (let dy = 10; dy <= 16; dy++) put(dx, dy, -10, "polished_blackstone");

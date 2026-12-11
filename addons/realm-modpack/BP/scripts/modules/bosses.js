@@ -4,6 +4,7 @@ import {
   EntityInitializationCause,
   EquipmentSlot,
   ItemStack,
+  MolangVariableMap,
   Player,
   system,
   world,
@@ -23,6 +24,8 @@ import {
 } from "../core/utils.js";
 
 const OVERWORLD = "minecraft:overworld";
+const BLOOD_MOON_PARTICLE = "realm_modpack:luna_sangre_cielo";
+const BLOOD_MOON_DISTANCE = 34;
 const FRONTIER_MOON_KEY = "rmp_frontier_blood_moon";
 const FRONTIER_ZOMBIES = ["minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:frostbite"];
 const FRONTIER_LAND_VARIANTS = [
@@ -60,20 +63,47 @@ export function createBossesModule(ctx) {
   let lastSupplyTick = -12000;
   let lastAutoBossDay = -1;
 
-  function applyBloodMoonFog(enable) {
-    for (const p of world.getPlayers()) {
-      if (!p.isValid) continue;
-      try {
-        if (enable && p.dimension.id === OVERWORLD) {
-          p.runCommand("fog @s push realm_modpack:fog_luna_sangre rmp_blood");
-        } else {
-          p.runCommand("fog @s remove rmp_blood");
-        }
-      } catch {
-        // Sin niebla previa.
-      }
+  function syncBloodMoonFog(player) {
+    if (!player.isValid) return;
+    try {
+      player.runCommand("fog @s remove rmp_blood");
+    } catch {
+      // Sin niebla previa.
+    }
+    if (!bloodMoonActive || player.dimension.id !== OVERWORLD) return;
+    try {
+      player.runCommand("fog @s push realm_modpack:fog_luna_sangre rmp_blood");
+    } catch {
+      // Puede cambiar de dimensión antes de aplicar la niebla.
     }
   }
+
+  world.afterEvents.playerSpawn.subscribe(({ player }) => system.run(() => syncBloodMoonFog(player)));
+  world.afterEvents.playerDimensionChange.subscribe(({ player }) => syncBloodMoonFog(player));
+
+  system.runInterval(() => {
+    if (!bloodMoonActive) return;
+    const time = world.getTimeOfDay();
+    if (time < 12500 || time >= 23000) return;
+    const angle = ((time - 12000) / 12000) * Math.PI;
+    const height = Math.sin(angle);
+    const horizontal = Math.cos(angle);
+    const dimension = world.getDimension(OVERWORLD);
+    const maxY = dimension.heightRange.max - 2;
+    for (const player of dimension.getPlayers()) {
+      if (!player.isValid) continue;
+      const eye = player.getHeadLocation();
+      const distance = Math.min(BLOOD_MOON_DISTANCE, (maxY - eye.y) / height);
+      if (distance < 8) continue;
+      const variables = new MolangVariableMap();
+      variables.setFloat("variable.rmp_moon_size", (distance / BLOOD_MOON_DISTANCE) * 12);
+      try {
+        player.spawnParticle(BLOOD_MOON_PARTICLE, { x: eye.x + horizontal * distance, y: eye.y + height * distance, z: eye.z }, variables);
+      } catch {
+        // El punto del cielo puede quedar en un chunk descargado.
+      }
+    }
+  }, 4);
 
   function triggerBloodMoon(force = false) {
     const phase = ctx.season.getPhase();
@@ -86,7 +116,7 @@ export function createBossesModule(ctx) {
     } else {
       lastBloodMoonDay = world.getDay();
     }
-    applyBloodMoonFog(true);
+    for (const player of world.getPlayers()) syncBloodMoonFog(player);
     world.sendMessage(frontierBloodMoon
       ? "§4§l[Luna de Sangre] §c¡Los zombis y sus jinetes toman el Overworld!"
       : "§4§l[Luna de Sangre] §c¡La niebla carmesí cae sobre el Overworld! Los refuerzos nocturnos otorgan monedas extra.");
@@ -100,7 +130,7 @@ export function createBossesModule(ctx) {
       world.setDynamicProperty(FRONTIER_MOON_KEY, JSON.stringify({ ...state, active: false }));
       frontierBloodMoon = false;
     }
-    applyBloodMoonFog(false);
+    for (const player of world.getPlayers()) syncBloodMoonFog(player);
     world.sendMessage("§e[Luna de Sangre] §7El amanecer disipa la niebla carmesí.");
   }
 
@@ -613,6 +643,7 @@ export function createBossesModule(ctx) {
   }, 200);
 
   return {
+    isBloodMoonActive: () => bloodMoonActive,
     isFrontierBloodMoon: () => bloodMoonActive && frontierBloodMoon,
     spawnBoss,
     clearActiveBosses,

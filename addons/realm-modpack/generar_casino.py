@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent
 NAMES = ("totem", "dorada", "corazon", "tarta", "estofado", "manzana", "papa", "pan")
@@ -74,6 +74,15 @@ def main():
                 "*": {"texture": key, "render_method": "opaque"}
             }},
         })
+    panel = Image.new("RGBA", (32, 32), "#19171c")
+    draw = ImageDraw.Draw(panel)
+    draw.rectangle((1, 1, 30, 30), outline="#ad8242", width=2)
+    draw.rectangle((6, 5, 25, 19), fill="#711827", outline="#ed9e61", width=2)
+    draw.rectangle((9, 7, 22, 14), fill="#e44353")
+    draw.line((10, 8, 20, 8), fill="#ffa5a1", width=2)
+    draw.text((16, 24), "GIRAR", fill="#ffd96e", font=ImageFont.load_default(size=8), anchor="mm")
+    panel.save(target / "control.png")
+    atlas["rmp_casino_control"] = {"textures": "textures/blocks/casino/control"}
     write_json(textures / "terrain_texture.json", {
         "resource_pack_name": "realm_modpack", "texture_name": "atlas.terrain",
         "padding": 8, "num_mip_levels": 4, "texture_data": atlas,
@@ -99,6 +108,20 @@ def main():
                 "realm_modpack:jugar_casino": {},
             },
             "permutations": permutations,
+        },
+    })
+    write_json(ROOT / "BP/blocks/casino_control.json", {
+        "format_version": "1.21.90",
+        "minecraft:block": {
+            "description": {"identifier": "realm_modpack:casino_control"},
+            "components": {
+                "minecraft:geometry": "minecraft:geometry.full_block",
+                "minecraft:material_instances": {"*": {"texture": "rmp_casino_control", "render_method": "opaque"}},
+                "minecraft:destructible_by_mining": False,
+                "minecraft:destructible_by_explosion": False,
+                "minecraft:light_emission": 5,
+                "realm_modpack:jugar_casino": {},
+            },
         },
     })
 

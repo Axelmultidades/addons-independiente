@@ -27,6 +27,9 @@
     },
     "rmp_rodillo_pan": {
       "textures": "textures/blocks/casino/pan"
+    },
+    "rmp_casino_control": {
+      "textures": "textures/blocks/casino/control"
     }
   }
 }

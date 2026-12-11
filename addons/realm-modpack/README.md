@@ -31,7 +31,7 @@ Modpack modular en **un solo addon** (`1 BP + 1 RP`) para **Minecraft Bedrock `2
 
 El casino aparece al explorar el Overworld fuera del área de spawn y se marca en el radar. Para probarlo en terreno plano, puedes construir uno desde **Diario → Centro de Pruebas → Construir casino**.
 
-Cada máquina cuesta **5 monedas de la tienda** por tirada. Los rodillos muestran objetos y se detienen de uno en uno. Los premios normales requieren dos símbolos iguales y los premios especiales requieren tres.
+Busca las cinco máquinas al fondo del salón e interactúa con el botón rojo **GIRAR** o directamente con uno de los rodillos. Confirma en el menú para pagar **5 monedas de la tienda** por tirada. Los rodillos muestran objetos y se detienen de uno en uno. Los premios normales requieren dos símbolos iguales y los premios especiales requieren tres.
 
 | Premio | Probabilidad por tirada | Símbolos iguales |
 |---|---:|---:|
