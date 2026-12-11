@@ -1,5 +1,5 @@
 {
-  "format_version": "1.21.110",
+  "format_version": "1.26.70",
   "minecraft:biome": {
     "description": {
       "identifier": "realm_modpack:bosque_invernal"
@@ -25,9 +25,9 @@
         "replacements": [
           {
             "dimension": "minecraft:overworld",
-            "targets": ["taiga", "snowy_taiga"],
+            "targets": ["taiga", "cold_taiga"],
             "amount": 0.25,
-            "noise_frequency_scale": 0.08
+            "noise_frequency_scale": 25
           }
         ]
       },

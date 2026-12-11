@@ -20,14 +20,14 @@ export const SHOP_CATALOG = [
   { id: "minecraft:torch", name: "Antorchas x32", count: 32, price: 6, phase: 0 },
   { id: "minecraft:arrow", name: "Flechas x24", count: 24, price: 10, phase: 0 },
   { id: "realm_modpack:ponche_invernal", name: "Ponche Invernal x2", count: 2, price: 16, phase: 0 },
+  { id: "realm_modpack:piedra_enlace", name: "§5Piedra de Enlace", count: 1, price: 140, phase: 0, purchaseLimit: 3 },
+  { id: "realm_modpack:pergamino_retorno", name: "§bPergamino de Retorno x2", count: 2, price: 55, phase: 0 },
   // Fase 1: Tier Raro y utilidades de exploración.
   { id: "realm_modpack:hoja_cazador", name: "§9Hoja del Cazador [Raro]", count: 1, price: 90, phase: 1 },
   { id: "realm_modpack:escudo_choque", name: "§9Escudo de Choque [Raro]", count: 1, price: 85, phase: 1 },
   { id: "realm_modpack:catalizador_jefe", name: "§cCatalizador de Jefe", count: 1, price: 75, phase: 1 },
   { id: "realm_modpack:caja_navidad", name: "§aCaja Festiva Invernal", count: 1, price: 45, phase: 1 },
-  // Fase 2: Viaje no crafteable y Tier Épico.
-  { id: "realm_modpack:piedra_enlace", name: "§5Piedra de Enlace", count: 1, price: 140, phase: 2 },
-  { id: "realm_modpack:pergamino_retorno", name: "§bPergamino de Retorno x2", count: 2, price: 55, phase: 2 },
+  // Fase 2: Tier Épico.
   { id: "realm_modpack:arco_escarcha", name: "§5Arco de Escarcha [Épico]", count: 1, price: 220, phase: 2 },
   { id: "realm_modpack:amuleto_vitalidad", name: "§5Amuleto de Vitalidad [Épico]", count: 1, price: 200, phase: 2 },
   // Fase 3: Armas Míticas a precio competitivo alto.

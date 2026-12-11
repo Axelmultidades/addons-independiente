@@ -1,5 +1,14 @@
-import { EntityDamageCause, EquipmentSlot, Player, system, world } from "@minecraft/server";
+import { EntityDamageCause, EntityInitializationCause, EquipmentSlot, Player, system, world } from "@minecraft/server";
 import { consumeMainhand, giveOrDrop } from "../core/utils.js";
+
+const FROST_BOW = "realm_modpack:arco_escarcha";
+const FROST_ARROW = "rmp_frost_arrow";
+const SONIC_MACE = "realm_modpack:maza_sonica";
+
+function holdsFrostBow(entity) {
+  return entity instanceof Player && entity.isValid
+    && entity.getComponent("minecraft:equippable")?.getEquipment(EquipmentSlot.Mainhand)?.typeId === FROST_BOW;
+}
 
 export function createArsenalModule(ctx) {
   const cooldowns = new Map();
@@ -12,22 +21,37 @@ export function createArsenalModule(ctx) {
     return true;
   }
 
-  function consumeArrow(player) {
-    const inv = player.getComponent("minecraft:inventory")?.container;
-    if (!inv) return false;
-    for (let i = 0; i < inv.size; i++) {
-      const st = inv.getItem(i);
-      if (st?.typeId === "minecraft:arrow") {
-        if (st.amount === 1) inv.setItem(i, undefined);
-        else {
-          st.amount -= 1;
-          inv.setItem(i, st);
-        }
-        return true;
-      }
+  const newArrows = new Set();
+
+  world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
+    if (cause === EntityInitializationCause.Loaded || entity.typeId !== "minecraft:arrow" || !entity.isValid) return;
+    const projectile = entity.getComponent("minecraft:projectile");
+    if (!projectile) return;
+    if (projectile.owner) {
+      if (holdsFrostBow(projectile.owner)) entity.addTag(FROST_ARROW);
+      return;
     }
-    return false;
-  }
+
+    // The shooter can be assigned after the arrow's spawn event.
+    newArrows.add(entity.id);
+    system.run(() => {
+      newArrows.delete(entity.id);
+      if (entity.isValid && holdsFrostBow(entity.getComponent("minecraft:projectile")?.owner)) {
+        entity.addTag(FROST_ARROW);
+      }
+    });
+  });
+
+  world.afterEvents.projectileHitEntity.subscribe((event) => {
+    const { projectile, source, dimension, location } = event;
+    if (projectile.typeId !== "minecraft:arrow") return;
+    const frost = (projectile.isValid && projectile.hasTag(FROST_ARROW))
+      || (newArrows.has(projectile.id) && holdsFrostBow(source));
+    if (!frost) return;
+    const target = event.getEntityHit().entity;
+    if (target.isValid) target.addEffect("slowness", 100, { amplifier: 2 });
+    dimension.spawnParticle("minecraft:snowflake_particle", location);
+  });
 
   function handleWeaponHit({ attackingEntity, hitEntity, itemStack }) {
     if (!(attackingEntity instanceof Player) || !hitEntity?.isValid || !itemStack) return;
@@ -42,8 +66,11 @@ export function createArsenalModule(ctx) {
       }
     } else if (id === "realm_modpack:hoja_marchita") {
       hitEntity.addEffect("wither", 80, { amplifier: 1 });
-    } else if (id === "realm_modpack:maza_sonica") {
+    } else if (id === SONIC_MACE) {
       hitEntity.addEffect("slowness", 40, { amplifier: 1 });
+      if (hitEntity.getComponent("minecraft:type_family")?.hasTypeFamily("monster")) {
+        sonicWave(attackingEntity, hitEntity.id);
+      }
     }
   }
 
@@ -52,7 +79,6 @@ export function createArsenalModule(ctx) {
     const id = itemStack.typeId;
     const dim = source.dimension;
     const loc = source.location;
-    const view = source.getViewDirection();
 
     if (id === "realm_modpack:escudo_choque" && ready(source, "choque", 160)) {
       source.addEffect("resistance", 60, { amplifier: 1 });
@@ -64,20 +90,6 @@ export function createArsenalModule(ctx) {
         e.applyDamage(4, { cause: EntityDamageCause.entityAttack, damagingEntity: source });
       }
       source.onScreenDisplay.setActionBar("§9Onda de Choque activada");
-    } else if (id === "realm_modpack:arco_escarcha" && ready(source, "escarcha", 24)) {
-      if (!consumeArrow(source)) {
-        source.onScreenDisplay.setActionBar("§cNecesitas flechas para el Arco de Escarcha");
-        return;
-      }
-      const hits = source.getEntitiesFromViewDirection({ maxDistance: 28 });
-      const target = hits.find((h) => h.entity.id !== source.id)?.entity;
-      if (target?.isValid) {
-        target.applyDamage(8, { cause: EntityDamageCause.projectile, damagingEntity: source });
-        target.addEffect("slowness", 100, { amplifier: 2 });
-        dim.spawnParticle("minecraft:snowflake_particle", target.location);
-      } else {
-        dim.spawnParticle("minecraft:snowflake_particle", { x: loc.x + view.x * 4, y: loc.y + 1.5 + view.y * 4, z: loc.z + view.z * 4 });
-      }
     } else if (id === "realm_modpack:amuleto_vitalidad" && ready(source, "amuleto", 400)) {
       source.addEffect("regeneration", 140, { amplifier: 1 });
       source.addEffect("absorption", 300, { amplifier: 0 });
@@ -94,17 +106,26 @@ export function createArsenalModule(ctx) {
         e.applyDamage(5, { cause: EntityDamageCause.magic, damagingEntity: source });
       }
       source.onScreenDisplay.setActionBar("§8Pulso Marchito!");
-    } else if (id === "realm_modpack:maza_sonica" && ready(source, "sonica", 240)) {
-      for (const e of dim.getEntities({ location: loc, maxDistance: 7, families: ["monster"] })) {
-        const dx = e.location.x - loc.x;
-        const dz = e.location.z - loc.z;
-        const len = Math.hypot(dx, dz) || 1;
-        e.applyKnockback({ x: (dx / len) * 1.2, z: (dz / len) * 1.2 }, 0.35);
-        e.applyDamage(10, { cause: EntityDamageCause.sonicBoom, damagingEntity: source });
-      }
-      dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });
-      source.onScreenDisplay.setActionBar("§3Onda Sónica!");
+    } else if (id === SONIC_MACE) {
+      sonicWave(source);
     }
+  }
+
+  function sonicWave(source, directHitId = undefined) {
+    if (!ready(source, "sonica", 240)) return;
+    source.startItemCooldown("rmp_sonica", 240);
+    const dim = source.dimension;
+    const loc = source.location;
+    for (const e of dim.getEntities({ location: loc, maxDistance: 7, families: ["monster"] })) {
+      if (e.id === directHitId) continue;
+      const dx = e.location.x - loc.x;
+      const dz = e.location.z - loc.z;
+      const len = Math.hypot(dx, dz) || 1;
+      e.applyKnockback({ x: (dx / len) * 1.2, z: (dz / len) * 1.2 }, 0.35);
+      e.applyDamage(10, { cause: EntityDamageCause.sonicBoom, damagingEntity: source });
+    }
+    dim.spawnParticle("minecraft:sonic_explosion", { x: loc.x, y: loc.y + 1, z: loc.z });
+    source.onScreenDisplay.setActionBar("§3Onda Sónica!");
   }
 
   function openHolidayBox({ source }) {

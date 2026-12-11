@@ -1,6 +1,6 @@
 import { system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { RADIO_SLOTS, tracks } from "./pistas.js";
+import { RADIO_RANGE, RADIO_SLOTS, tracks } from "./pistas.js";
 
 const RADIO_BLOCK = "radio:receptor";
 const openMenus = new Set();
@@ -14,35 +14,73 @@ function stopRadio(key) {
     const radio = activeRadios.get(key);
     if (!radio) return;
     activeRadios.delete(key);
-    for (const player of world.getAllPlayers()) {
+    for (const listener of radio.listeners.values()) {
+        stopListener(listener.sound);
+    }
+}
+
+function stopListener(sound) {
+    try {
+        sound.stop();
+    } catch (error) {
+        console.warn("[Radio] " + String(error));
+    }
+}
+
+function listenerVolume(radio, player) {
+    if (player.dimension.id !== radio.dimension.id) return 0;
+    const { x, y, z } = player.location;
+    const distance = Math.hypot(x - radio.center.x, y - radio.center.y, z - radio.center.z);
+    const fullVolumeRadius = 2;
+    return Math.max(0, Math.min(1, (RADIO_RANGE - distance) / (RADIO_RANGE - fullVolumeRadius)));
+}
+
+function updateListeners(radio, players, elapsedMs) {
+    for (const player of players) {
+        if (!player.isValid) continue;
+        const volume = listenerVolume(radio, player);
+        const current = radio.listeners.get(player.id);
+        if (volume === 0) {
+            if (current) {
+                radio.listeners.delete(player.id);
+                stopListener(current.sound);
+            }
+            continue;
+        }
+        let sound;
         try {
-            player.runCommand("stopsound @s " + radio.sound);
+            if (current) {
+                if (Math.abs(current.volume - volume) >= 0.01) {
+                    current.sound.setVolume(volume);
+                    current.volume = volume;
+                }
+            } else {
+                sound = player.playSound(radio.track.id, { volume: elapsedMs > 0 ? 0 : volume });
+                if (elapsedMs > 0) {
+                    sound.seekTo(elapsedMs / 1000);
+                    sound.setVolume(volume);
+                }
+                radio.listeners.set(player.id, { sound, volume });
+            }
         } catch (error) {
+            radio.listeners.delete(player.id);
+            if (sound || current) stopListener(sound ?? current.sound);
             if (player.isValid) console.warn("[Radio] " + String(error));
         }
     }
 }
 
 function playRadio(key, dimension, location, track) {
-    const current = activeRadios.get(key);
-    const used = new Set(Array.from(activeRadios.values(), (radio) => radio.slot));
-    let slot = current?.slot ?? 0;
-    if (!current) {
-        while (used.has(slot)) slot++;
-        if (slot >= RADIO_SLOTS) return false;
-    }
-
+    if (!activeRadios.has(key) && activeRadios.size >= RADIO_SLOTS) return false;
     stopRadio(key);
-    const sound = track.id + "." + slot;
-    dimension.playSound(sound, {
-        x: location.x + 0.5,
-        y: location.y + 0.45,
-        z: location.z + 0.5,
-    });
-    activeRadios.set(key, {
-        slot, sound, title: track.title, dimension, location,
-        endTick: system.currentTick + track.ticks + 20,
-    });
+    const radio = {
+        track, dimension, location,
+        center: { x: location.x + 0.5, y: location.y + 0.45, z: location.z + 0.5 },
+        startTime: Date.now(),
+        listeners: new Map(),
+    };
+    activeRadios.set(key, radio);
+    updateListeners(radio, world.getAllPlayers(), 0);
     return true;
 }
 
@@ -58,7 +96,7 @@ async function openRadio(player, block) {
     try {
         const menu = new ActionFormData().title("Radio");
         const current = activeRadios.get(key);
-        if (current) menu.body("Reproduciendo · " + current.title).button("Detener radio");
+        if (current) menu.body("Reproduciendo · " + current.track.title).button("Detener radio");
         for (const track of tracks) menu.button(track.title);
         if (!tracks.length) menu.body("Todavía no hay pistas en esta radio.").button("Cerrar");
 
@@ -103,18 +141,29 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
 });
 
 system.runInterval(() => {
+    if (!activeRadios.size) return;
+    const players = world.getAllPlayers();
+    const now = Date.now();
     for (const [key, radio] of activeRadios) {
-        if (system.currentTick >= radio.endTick) {
+        const elapsedMs = Math.max(0, now - radio.startTime);
+        if (elapsedMs >= radio.track.ticks * 50) {
             stopRadio(key);
             continue;
         }
         try {
             const block = radio.dimension.getBlock(radio.location);
-            if (block && block.typeId !== RADIO_BLOCK) stopRadio(key);
+            if (block && block.typeId !== RADIO_BLOCK) {
+                stopRadio(key);
+                continue;
+            }
         } catch (error) {
             if (error.name !== "LocationInUnloadedChunkError") throw error;
         }
+        updateListeners(radio, players, elapsedMs);
     }
-}, 20);
+}, 4);
 
-world.afterEvents.playerLeave.subscribe(({ playerId }) => openMenus.delete(playerId));
+world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+    openMenus.delete(playerId);
+    for (const radio of activeRadios.values()) radio.listeners.delete(playerId);
+});

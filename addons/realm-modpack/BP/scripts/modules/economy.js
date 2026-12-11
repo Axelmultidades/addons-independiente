@@ -40,6 +40,14 @@ export function createEconomyModule(ctx) {
     return true;
   }
 
+  function purchaseKey(item) {
+    return `rmp_shop_bought_${item.id}`;
+  }
+
+  function purchasedCount(player, item) {
+    return Number(player.getDynamicProperty(purchaseKey(item)) ?? 0);
+  }
+
   function getContractState(player) {
     const day = ctx.season.getRealDay();
     const state = safeJson(player.getDynamicProperty(CONTRACT_KEY), null);
@@ -120,17 +128,40 @@ export function createEconomyModule(ctx) {
       .title("Catálogo de Temporada")
       .body(`§7Tus monedas: §6${getCoins(player)}${lockedCount ? `\n§8(${lockedCount} artículos top bloqueados hasta próximas fases reales)` : ""}`);
     for (const item of available) {
-      form.button(`${item.name}\n§6${item.price} monedas §8· Fase ${item.phase}`);
+      const remaining = item.purchaseLimit === undefined
+        ? ""
+        : ` §8· ${Math.max(0, item.purchaseLimit - purchasedCount(player, item))}/${item.purchaseLimit} disponibles`;
+      form.button(`${item.name}\n§6${item.price} monedas${remaining || ` §8· Fase ${item.phase}`}`);
     }
     const res = await form.show(player);
     if (!canApplyForm(player, res) || res.selection === undefined) return;
     const chosen = available[res.selection];
     if (!chosen) return;
+    const limit = chosen.purchaseLimit;
+    const bought = limit === undefined ? 0 : purchasedCount(player, chosen);
+    if (limit !== undefined && bought + chosen.count > limit) {
+      player.sendMessage(`§cYa alcanzaste el límite de ${limit} unidades de §f${chosen.name}§c.`);
+      return;
+    }
     if (!spendCoins(player, chosen.price)) {
       player.sendMessage(`§cTe faltan monedas. Necesitas §6${chosen.price} §cy tienes §6${getCoins(player)}§c.`);
       return;
     }
-    giveOrDrop(player, chosen.id, chosen.count);
+    if (limit === undefined) {
+      giveOrDrop(player, chosen.id, chosen.count);
+    } else {
+      const key = purchaseKey(chosen);
+      try {
+        player.setDynamicProperty(key, bought + chosen.count);
+        giveOrDrop(player, chosen.id, chosen.count);
+      } catch (error) {
+        setCoins(player, getCoins(player) + chosen.price);
+        player.setDynamicProperty(key, bought);
+        console.warn(`[RealmModpack] Compra de ${chosen.id}: ${String(error)}`);
+        player.sendMessage("§cNo se pudo entregar el artículo. Se devolvieron tus monedas.");
+        return;
+      }
+    }
     player.sendMessage(`§aCompraste §f${chosen.name} §apor §6${chosen.price} monedas§a.`);
   }
 

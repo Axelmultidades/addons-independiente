@@ -1,5 +1,6 @@
 // Generado por preparar_musica.py.
 export const RADIO_SLOTS = 8;
+export const RADIO_RANGE = 20;
 export const tracks = [
     {
         "id": "radio.pista.sintonia_de_prueba",
