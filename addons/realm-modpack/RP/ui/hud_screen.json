@@ -1,0 +1,103 @@
+{
+  "namespace": "hud",
+
+  "realm_radar_hud": {
+    "type": "panel",
+    "anchor_from": "top_middle",
+    "anchor_to": "top_middle",
+    "offset": [0, 4],
+    "size": ["100%c + 12px", "100%c + 6px"],
+    "$update_string": "RMP_HUD:",
+    "controls": [
+      {
+        "data_control": {
+          "type": "panel",
+          "size": [0, 0],
+          "property_bag": {
+            "#preserved_text": ""
+          },
+          "bindings": [
+            {
+              "binding_name": "#hud_title_text_string"
+            },
+            {
+              "binding_name": "#hud_title_text_string",
+              "binding_name_override": "#preserved_text",
+              "binding_condition": "visibility_changed"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#hud_title_text_string = #preserved_text) and not ((#hud_title_text_string - $update_string) = #hud_title_text_string))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "radar_bg": {
+          "type": "image",
+          "texture": "textures/ui/Black",
+          "alpha": 0.48,
+          "size": ["100%", "100%"],
+          "layer": 1,
+          "bindings": [
+            {
+              "binding_type": "view",
+              "source_control_name": "data_control",
+              "source_property_name": "(not ((#preserved_text - $update_string) = ''))",
+              "target_property_name": "#visible"
+            }
+          ]
+        }
+      },
+      {
+        "radar_text": {
+          "type": "label",
+          "text": "#text",
+          "shadow": true,
+          "text_alignment": "center",
+          "font_scale_factor": 0.85,
+          "layer": 2,
+          "bindings": [
+            {
+              "binding_type": "view",
+              "source_control_name": "data_control",
+              "source_property_name": "(#preserved_text - $update_string)",
+              "target_property_name": "#text"
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "hud_title_text/title_frame/title": {
+    "modifications": [
+      {
+        "array_name": "bindings",
+        "operation": "insert_back",
+        "value": [
+          {
+            "binding_type": "view",
+            "source_property_name": "((#hud_title_text_string - 'RMP_HUD:') = #hud_title_text_string)",
+            "target_property_name": "#visible"
+          }
+        ]
+      }
+    ]
+  },
+
+  "root_panel": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": [
+          {
+            "realm_radar_hud@hud.realm_radar_hud": {}
+          }
+        ]
+      }
+    ]
+  }
+}

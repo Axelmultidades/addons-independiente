@@ -1,0 +1,19 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:espada_matadragones",
+      "menu_category": { "category": "equipment" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "§6Espada Matadragones [Mítico]" },
+      "minecraft:icon": "rmp_matadragones",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:damage": { "value": 9 },
+      "minecraft:durability": { "max_durability": 2200 },
+      "minecraft:cooldown": { "category": "rmp_matadragones", "duration": 10.0 },
+      "realm_modpack:arma_especial": {}
+    }
+  }
+}

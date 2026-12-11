@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:trineo",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "Trineo Invernal" },
+      "minecraft:icon": "rmp_trineo",
+      "minecraft:max_stack_size": 1,
+      "minecraft:entity_placer": { "entity": "realm_modpack:trineo" }
+    }
+  }
+}

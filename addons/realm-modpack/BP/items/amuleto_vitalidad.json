@@ -1,0 +1,17 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:amuleto_vitalidad",
+      "menu_category": { "category": "equipment" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "§5Amuleto de Vitalidad [Épico]" },
+      "minecraft:icon": "rmp_amuleto_vitalidad",
+      "minecraft:max_stack_size": 1,
+      "minecraft:allow_off_hand": true,
+      "minecraft:cooldown": { "category": "rmp_amuleto", "duration": 20.0 },
+      "realm_modpack:arma_especial": {}
+    }
+  }
+}

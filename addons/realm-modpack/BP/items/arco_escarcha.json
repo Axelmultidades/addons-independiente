@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:arco_escarcha",
+      "menu_category": { "category": "equipment" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "§5Arco de Escarcha [Épico]" },
+      "minecraft:icon": "rmp_arco_escarcha",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:durability": { "max_durability": 1100 },
+      "minecraft:cooldown": { "category": "rmp_escarcha", "duration": 1.2 },
+      "realm_modpack:arma_especial": {}
+    }
+  }
+}

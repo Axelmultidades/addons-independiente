@@ -26,43 +26,43 @@
 
 ## 1. Gobernanza, Radar y Economía Justa
 
-- [ ] **`[P0 · Core]` Núcleo de Temporada Real y Panel Anti-Troleo (`core-temporada`)** *(Nuevo · reemplaza libros crafteables sueltos)*
+- [x] **`[P0 · Core]` Núcleo de Temporada Real y Panel Anti-Troleo (`core-temporada`)** *(Implementado en `realm-modpack/BP/scripts/core/season.js`)*
   Controla automáticamente los **días reales** desde el primer día del mundo y publica la fase global (`0–3`) y las pausas de emergencia al resto de addons. Panel de estado solo lectura para los 10 jugadores, doble candado (`Operator` + lista blanca) para emergencias, auditoría pública obligatoria en chat y **Modo Dev** aislado exclusivamente a builds locales.
 
-- [ ] **`[P0 · Core]` Radar HUD Permanente y Pines Privados (`radar-pines`)** *(Nuevo)*
+- [x] **`[P0 · Core]` Radar HUD Permanente y Pines Privados (`radar-pines`)** *(Implementado en `realm-modpack/BP/scripts/modules/radar.js` + `RP/ui/hud_screen.json`)*
   Brújula/radar permanente en pantalla (`hud_screen.json` + Script API, 0 escaneo de bloques = 0 lag en Realms) con dirección cardinal, distancia y guía al pin fijado. Muestra automáticamente **pines fijos globales** (Tiendas NPC, estructuras/altares descubiertos y jefes/eventos activos) y permite a cada jugador crear, renombrar, fijar y borrar **pines personales 100 % privados** (bases, portales, punto de muerte).
 
-- [ ] **`[P0 · Core]` Tiendas NPC, Economía Justa y Bloqueo de Aldeanos (`tiendas-economia`)** *(Nuevo)*
+- [x] **`[P0 · Core]` Tiendas NPC, Economía Justa y Bloqueo de Aldeanos (`tiendas-economia`)** *(Implementado en `realm-modpack/BP/scripts/modules/economy.js`)*
   Bloquea el comercio con aldeanos vanilla (`villager_v2` y `wandering_trader`) sin romper granjas ni IA, y centraliza el comercio en **NPCs de Tienda fijos** (spawn y puestos en aldeas). Gestiona la moneda única obtenida por mérito (jefes, eventos, contratos, ruinas) y el **catálogo progresivo por días reales** donde aparecen armas TOP, catalizadores y piedras de enlace según la fase del servidor.
 
 ---
 
 ## 2. Mundo Nuevo y Supervivencia
 
-- [ ] **`[P0 · Core]` Mundo Nuevo: Biomas Fronterizos, Tiendas y Estructuras (`mundo-exploracion`)** *(Nuevo)*
+- [x] **`[P0 · Core]` Mundo Nuevo: Biomas Fronterizos, Tiendas y Estructuras (`mundo-exploracion`)** *(Implementado en `realm-modpack/BP/biomes/` + `RP/client_biomes/` + `BP/scripts/modules/world.js`)*
   Genera en el mundo nuevo 2–3 sub-biomas de superficie (`minecraft:replace_biomes` + niebla/color en `biomes_client.json`, complementando *Ice Caves* de `26.70`) y 6–8 estructuras explorables (`.mcstructure` + `structure_template_feature`): puestos comerciales con NPC de Tienda, ruinas, campamentos y altares de invocación que se registran automáticamente como pines fijos en el Radar al ser descubiertos.
 
-- [ ] **`[P0 · Core]` Dificultad Progresiva, Tumbas y Sueño Cooperativo (`supervivencia-dificultad`)** *(Unifica y corrige `control-spawn` + `control-efectos`)*
+- [x] **`[P0 · Core]` Dificultad Progresiva, Tumbas y Sueño Cooperativo (`supervivencia-dificultad`)** *(Implementado en `realm-modpack/BP/scripts/modules/survival.js`)*
   Escalado automático por **días reales** en todos los biomas (corrigiendo nieve, bosques y sumando *Frostbite* de `26.70`): oleadas nocturnas, efectos en hostiles y *Élites* con botín monetario, protegiendo 64 bloques del spawn. Integra **Tumbas Seguras** (envía pin privado temporal al Radar al morir) y **Sueño Cooperativo** (% de jugadores para pasar la noche) + fogatas curativas.
 
 ---
 
 ## 3. Eventos, Jefes Competitivos y Botín No Crafteable
 
-- [ ] **`[P0 · Core]` Eventos Dinámicos y Panteón de Jefes (`eventos-jefes`)** *(Evoluciona `luna-de-sangre`)*
+- [x] **`[P0 · Core]` Eventos Dinámicos y Panteón de Jefes (`eventos-jefes`)** *(Implementado en `realm-modpack/BP/scripts/modules/bosses.js`)*
   Eventos automáticos y jefes custom sin destrucción de bloques (`bedrock-samples` + `minecraft:boss`) con vida y daño competitivos escalados al día real y a jugadores cercanos, anunciados como pin temporal en el Radar: *Luna de Sangre*, *Suministros / Trineo Caído*, *Frostbite Alfa*, **Wither de Ceniza**, **Warden del Abismo** y **Dragones Errantes del Overworld** (*Escarcha*, *Ceniza*, *Ancestral*), por aparición aleatoria controlada o invocación en altares.
 
-- [ ] **`[P0 · Core]` Arsenal TOP No Crafteable por Rareza (`arsenal-botin`)** *(Nuevo)*
+- [x] **`[P0 · Core]` Arsenal TOP No Crafteable por Rareza (`arsenal-botin`)** *(Implementado en `realm-modpack/BP/scripts/modules/arsenal.js`)*
   Catálogo equilibrado de 6–8 armas y reliquias por tier (*Raro*, *Épico*, *Mítico*: p. ej. *Espada Matadragones*, *Hoja Marchita*, *Maza Sónica*, *Arco de Escarcha*, *Escudo de Choque* y amuletos pasivos) **sin receta de crafteo**. Solo se obtienen mediante probabilidades justas en jefes/eventos (~20 % raro, ~10 % épico, ~5 % ≈ 1 en 20 mítico) o comprándolas en Tiendas NPC al alcanzar su fase real.
 
-- [ ] **`[P1 · Alto Valor]` Piedras de Enlace y Retorno No Crafteables (`viaje-piedras`)** *(Nuevo)*
+- [x] **`[P1 · Alto Valor]` Piedras de Enlace y Retorno No Crafteables (`viaje-piedras`)** *(Implementado en `realm-modpack/BP/scripts/modules/waystones.js`)*
   Objetos de viaje rápido de alto valor (**sin crafteo**, solo en Tiendas NPC desde Fase 2 o como drop raro en jefes/ruinas) para conectar bases y puestos comerciales con enfriamiento y canalización cancelable al recibir daño, sincronizados con los pines del Radar.
 
 ---
 
 ## 4. Temporada Navideña
 
-- [ ] **`[P2 · Extra]` Trineo Invernal y Detalles Navideños (`trineo-navidad`)** *(Evoluciona `trineo`)*
+- [x] **`[P2 · Extra]` Trineo Invernal y Detalles Navideños (`trineo-navidad`)** *(Implementado en `realm-modpack/BP/scripts/modules/sled.js` + `arsenal.js`)*
   Pule el `trineo` tirado por lobo ya construido (animación de reposo en las 4 patas, prioridad de lobo de pie y protección anti-robo/rescate admin) y añade botín festivo ligero acorde a *The Deep Freeze* (`26.70`) en eventos *Trineo Caído* y stock estacional en Tiendas NPC.
 
 ---
@@ -70,4 +70,4 @@
 ## Plan y artefactos relacionados
 
 - Plan técnico completo por fases: [plan-implementacion.md](plans/plan-implementacion.md)
-- Informes y registros de desarrollo/QA: [outputs/README.md](outputs/README.md)
+- Informes y registros de desarrollo/QA: [informe-implementacion-realm-modpack.md](outputs/informe-implementacion-realm-modpack.md) · [outputs/README.md](outputs/README.md)

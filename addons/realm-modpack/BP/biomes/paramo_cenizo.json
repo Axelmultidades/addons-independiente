@@ -1,0 +1,38 @@
+{
+  "format_version": "1.21.110",
+  "minecraft:biome": {
+    "description": {
+      "identifier": "realm_modpack:paramo_cenizo"
+    },
+    "components": {
+      "minecraft:climate": {
+        "temperature": 0.45,
+        "downfall": 0.2
+      },
+      "minecraft:surface_builder": {
+        "builder": {
+          "type": "minecraft:overworld",
+          "sea_floor_depth": 7,
+          "sea_floor_material": "minecraft:deepslate",
+          "foundation_material": "minecraft:deepslate",
+          "mid_material": "minecraft:tuff",
+          "top_material": "minecraft:gravel",
+          "sea_material": "minecraft:water"
+        }
+      },
+      "minecraft:replace_biomes": {
+        "replacements": [
+          {
+            "dimension": "minecraft:overworld",
+            "targets": ["plains", "savanna"],
+            "amount": 0.2,
+            "noise_frequency_scale": 0.08
+          }
+        ]
+      },
+      "minecraft:tags": {
+        "tags": ["overworld", "monster", "realm_cenizo"]
+      }
+    }
+  }
+}

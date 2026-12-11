@@ -28,9 +28,10 @@ Sigue la [guía de contribución](CONTRIBUTING.md) para publicar cambios y los [
 
 | Addon | Prueba rápida |
 | --- | --- |
-| [control-spawn-mobs-hostilles](addons/control-spawn-mobs-hostilles/README.md) | Libro para ajustar la cantidad y frecuencia de las oleadas y lanzar una de prueba. |
-| [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Libro para ajustar la resistencia, duración y probabilidad de élites. |
-| [Luna de Sangre](addons/luna-de-sangre/README.md) | Libro para activar los refuerzos nocturnos y ajustar el porcentaje de zombis extra. |
-| [Trineo](addons/trineo/README.md) | Vehículo fabricable que se engancha al lobo domesticado del jugador. |
+| [Realm Modpack (Unificado)](addons/realm-modpack/README.md) | **Paquete todo-en-uno recomendado para el Realm (`dist/realm-modpack.mcaddon`):** temporada real, radar HUD, tiendas NPC sin aldeanos, biomas, jefes competitivos, arsenal no crafteable, viaje y trineo. |
+| [control-spawn-mobs-hostilles](addons/control-spawn-mobs-hostilles/README.md) | Legado · Libro para ajustar oleadas (absorbido en `realm-modpack`). |
+| [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Legado · Libro para ajustar resistencia y élites (absorbido en `realm-modpack`). |
+| [Luna de Sangre](addons/luna-de-sangre/README.md) | Legado · Refuerzos nocturnos (absorbido en `realm-modpack`). |
+| [Trineo](addons/trineo/README.md) | Legado · Vehículo tirado por lobo (evolucionado en `realm-modpack`). |
 
 Los dos controles empiezan apagados y pueden usar el mismo calendario de días reales al seleccionarlo en sus libros. Cada paquete se puede instalar por separado.

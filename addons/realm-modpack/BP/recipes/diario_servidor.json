@@ -1,0 +1,13 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": { "identifier": "realm_modpack:diario_servidor" },
+    "tags": ["crafting_table"],
+    "unlock": [{ "item": "minecraft:book" }],
+    "ingredients": [
+      { "item": "minecraft:book" },
+      { "item": "minecraft:compass" }
+    ],
+    "result": { "item": "realm_modpack:diario_servidor", "count": 1 }
+  }
+}

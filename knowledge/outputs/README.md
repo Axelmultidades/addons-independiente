@@ -2,6 +2,11 @@
 
 Esta carpeta almacena los informes generados durante la implementación, pruebas de balance y validación de cada fase definida en [plan-implementacion.md](../plans/plan-implementacion.md).
 
+## Documentos disponibles
+
+- [guia-pruebas-rapidas.md](guia-pruebas-rapidas.md) — **Empieza aquí tras `git clone` / `git pull`:** comandos exactos, cómo generar el build `--dev`, importar en Bedrock `26.70` y checklist de prueba en 5–10 minutos.
+- [informe-implementacion-realm-modpack.md](informe-implementacion-realm-modpack.md) — Informe técnico completo del modpack unificado (`realm-modpack`).
+
 ## Convención de nombres
 
 - `fase-<N>-<nombre>.md` — Informe de cierre de fase (cambios, contratos verificados, problemas resueltos).

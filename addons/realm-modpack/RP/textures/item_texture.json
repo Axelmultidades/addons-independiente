@@ -1,0 +1,20 @@
+{
+  "resource_pack_name": "realm_modpack",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "rmp_diario": { "textures": "textures/items/diario_servidor" },
+    "rmp_trineo": { "textures": "textures/items/trineo" },
+    "rmp_piedra_enlace": { "textures": "textures/items/piedra_enlace" },
+    "rmp_pergamino": { "textures": "textures/items/pergamino_retorno" },
+    "rmp_catalizador": { "textures": "textures/items/catalizador_jefe" },
+    "rmp_caja_navidad": { "textures": "textures/items/caja_navidad" },
+    "rmp_ponche": { "textures": "textures/items/ponche_invernal" },
+    "rmp_hoja_cazador": { "textures": "textures/items/hoja_cazador" },
+    "rmp_escudo_choque": { "textures": "textures/items/escudo_choque" },
+    "rmp_arco_escarcha": { "textures": "textures/items/arco_escarcha" },
+    "rmp_amuleto_vitalidad": { "textures": "textures/items/amuleto_vitalidad" },
+    "rmp_matadragones": { "textures": "textures/items/espada_matadragones" },
+    "rmp_hoja_marchita": { "textures": "textures/items/hoja_marchita" },
+    "rmp_maza_sonica": { "textures": "textures/items/maza_sonica" }
+  }
+}

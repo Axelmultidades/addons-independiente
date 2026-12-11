@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:diario_servidor",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "§eDiario y Radar del Realm" },
+      "minecraft:icon": "rmp_diario",
+      "minecraft:max_stack_size": 1,
+      "realm_modpack:diario": {}
+    }
+  }
+}

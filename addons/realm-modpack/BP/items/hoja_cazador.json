@@ -1,0 +1,18 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:hoja_cazador",
+      "menu_category": { "category": "equipment" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "§9Hoja del Cazador [Raro]" },
+      "minecraft:icon": "rmp_hoja_cazador",
+      "minecraft:max_stack_size": 1,
+      "minecraft:hand_equipped": true,
+      "minecraft:damage": { "value": 7 },
+      "minecraft:durability": { "max_durability": 950 },
+      "realm_modpack:arma_especial": {}
+    }
+  }
+}

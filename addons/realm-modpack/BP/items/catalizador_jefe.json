@@ -1,0 +1,15 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "realm_modpack:catalizador_jefe",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:display_name": { "value": "§cCatalizador de Jefe" },
+      "minecraft:icon": "rmp_catalizador",
+      "minecraft:max_stack_size": 4,
+      "realm_modpack:catalizador": {}
+    }
+  }
+}
