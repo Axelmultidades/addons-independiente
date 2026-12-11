@@ -51,7 +51,7 @@ export function createEconomyModule(ctx) {
   }
 
   function getContractState(player) {
-    const day = ctx.season.getRealDay();
+    const day = ctx.season.getCalendarDay();
     const state = safeJson(player.getDynamicProperty(CONTRACT_KEY), null);
     if (state && state.day === day) return state;
     const fresh = { day, progress: {}, claimed: {} };

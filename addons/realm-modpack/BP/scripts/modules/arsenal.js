@@ -1,5 +1,6 @@
 import { EntityDamageCause, EquipmentSlot, Player, system, world } from "@minecraft/server";
 import { consumeMainhand, createItemStack, distSq, giveOrDrop, isSpawnProtected, playSoundSafe } from "../core/utils.js";
+import { createMaceEnchantments } from "./maceEnchantments.js";
 
 function spawnParticleSafe(dim, id, loc) {
   try {
@@ -10,6 +11,7 @@ function spawnParticleSafe(dim, id, loc) {
 }
 
 export function createArsenalModule(ctx) {
+  const maceEnchantments = createMaceEnchantments();
   const cooldowns = new Map();
   const frostArrows = new Set();
 
@@ -46,6 +48,7 @@ export function createArsenalModule(ctx) {
     } else if (id === "realm_modpack:maza_sonica") {
       hitEntity.addEffect("slowness", 60, { amplifier: 1 });
       spawnParticleSafe(dim, "minecraft:sonic_explosion", hitEntity.location);
+      maceEnchantments.onHit(attackingEntity, hitEntity, itemStack);
     }
   }
 

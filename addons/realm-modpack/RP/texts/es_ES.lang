@@ -7,3 +7,6 @@ entity.realm_modpack:frostbite_alfa.name=Frostbite Alfa
 entity.realm_modpack:wither_ceniza.name=Wither de Ceniza
 entity.realm_modpack:warden_abismo.name=Warden del Abismo
 entity.realm_modpack:dragon_errante.name=Dragón Errante
+
+item.realm_modpack:corazon_gremio.name=Coraz?n del Gremio
+tile.realm_modpack:casino_rodillo.name=Rodillo del casino

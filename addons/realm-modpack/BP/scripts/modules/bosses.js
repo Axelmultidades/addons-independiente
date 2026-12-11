@@ -19,9 +19,23 @@ import {
   findSafeSurface,
   giveOrDrop,
   isSpawnProtected,
+  safeJson,
 } from "../core/utils.js";
 
 const OVERWORLD = "minecraft:overworld";
+const FRONTIER_MOON_KEY = "rmp_frontier_blood_moon";
+const FRONTIER_ZOMBIES = ["minecraft:zombie", "minecraft:husk", "minecraft:drowned", "minecraft:frostbite"];
+const FRONTIER_LAND_VARIANTS = [
+  { type: "minecraft:zombie", threshold: 0.50 },
+  { type: "minecraft:husk", threshold: 0.70 },
+  { type: "minecraft:frostbite", threshold: 0.90 },
+  { type: "minecraft:drowned", threshold: 1 },
+];
+const FRONTIER_ZOMBIE_TAG = "srv_frontier_blood_zombie";
+const FRONTIER_RIDER_TAG = "srv_frontier_blood_rider";
+const FRONTIER_MOUNT_TAG = "srv_frontier_blood_mount";
+const FRONTIER_SPEARS = ["wooden_spear", "stone_spear", "copper_spear"];
+const DRAGON_SKINS = { escarcha: 0, ceniza: 1, ancestral: 2 };
 const HAND_WEAPONS = ["minecraft:stone_sword", "minecraft:stone_axe", "minecraft:iron_sword", "minecraft:stone_pickaxe"];
 const ARMOR_SET = [
   [EquipmentSlot.Head, "minecraft:iron_helmet"],
@@ -41,6 +55,7 @@ function dimSound(dim, id, loc, opts = {}) {
 export function createBossesModule(ctx) {
   const activeBosses = new Map();
   let bloodMoonActive = false;
+  let frontierBloodMoon = false;
   let lastBloodMoonDay = -1;
   let lastSupplyTick = -12000;
   let lastAutoBossDay = -1;
@@ -61,19 +76,100 @@ export function createBossesModule(ctx) {
   }
 
   function triggerBloodMoon(force = false) {
-    if (!force && (ctx.season.isPaused("eventos") || ctx.season.getPhase() < 2)) return;
+    const phase = ctx.season.getPhase();
+    if (!force && ctx.season.isPaused("eventos")) return;
     if (force) world.setTimeOfDay(13500);
     bloodMoonActive = true;
-    lastBloodMoonDay = world.getDay();
+    frontierBloodMoon = phase < 2;
+    if (frontierBloodMoon) {
+      world.setDynamicProperty(FRONTIER_MOON_KEY, JSON.stringify({ day: world.getDay(), misses: 0, active: true }));
+    } else {
+      lastBloodMoonDay = world.getDay();
+    }
     applyBloodMoonFog(true);
-    world.sendMessage("§4§l[Luna de Sangre] §c¡La niebla carmesí cae sobre el Overworld! Los refuerzos nocturnos otorgan monedas extra.");
+    world.sendMessage(frontierBloodMoon
+      ? "§4§l[Luna de Sangre] §c¡Los zombis y sus jinetes toman el Overworld!"
+      : "§4§l[Luna de Sangre] §c¡La niebla carmesí cae sobre el Overworld! Los refuerzos nocturnos otorgan monedas extra.");
   }
 
   function endBloodMoon() {
     if (!bloodMoonActive) return;
     bloodMoonActive = false;
+    if (frontierBloodMoon) {
+      const state = safeJson(world.getDynamicProperty(FRONTIER_MOON_KEY), {});
+      world.setDynamicProperty(FRONTIER_MOON_KEY, JSON.stringify({ ...state, active: false }));
+      frontierBloodMoon = false;
+    }
     applyBloodMoonFog(false);
     world.sendMessage("§e[Luna de Sangre] §7El amanecer disipa la niebla carmesí.");
+  }
+
+  function rollFrontierBloodMoon(day) {
+    const state = safeJson(world.getDynamicProperty(FRONTIER_MOON_KEY), {});
+    if (state.day === day) {
+      if (state.active && !bloodMoonActive) triggerBloodMoon();
+      return;
+    }
+    const misses = Number(state.misses ?? 0);
+    if (misses >= 3 || Math.random() < 0.30) {
+      triggerBloodMoon();
+    } else {
+      world.setDynamicProperty(FRONTIER_MOON_KEY, JSON.stringify({ day, misses: misses + 1, active: false }));
+    }
+  }
+
+  function equipFrontierRider(rider) {
+    if (rider.hasTag(FRONTIER_RIDER_TAG)) return;
+    const spear = FRONTIER_SPEARS[Math.floor(Math.random() * FRONTIER_SPEARS.length)];
+    const result = rider.runCommand(`loot replace entity @s slot.weapon.mainhand 0 1 loot "realm_modpack/frontier_moon/${spear}"`);
+    if (result.successCount > 0) rider.addTag(FRONTIER_RIDER_TAG);
+  }
+
+  function transformFrontierHostile(entity) {
+    if (entity.hasTag(FRONTIER_ZOMBIE_TAG) || entity.hasTag("srv_boss")
+      || entity.hasTag("srv_blood_moon") || entity.hasTag("srv_spawn_bonus")
+      || entity.typeId === "minecraft:zombie_horse") return;
+    const family = entity.getComponent("minecraft:type_family");
+    if (!family?.hasTypeFamily("monster") || family.hasTypeFamily("boss")) return;
+    const { dimension, location } = entity;
+    const originalMount = entity.getComponent("minecraft:riding")?.entityRidingOn;
+    if (FRONTIER_ZOMBIES.includes(entity.typeId) && originalMount?.typeId === "minecraft:zombie_horse") {
+      entity.addTag(FRONTIER_ZOMBIE_TAG);
+      equipFrontierRider(entity);
+      return;
+    }
+    const block = dimension.getBlock({ x: Math.floor(location.x), y: Math.floor(location.y), z: Math.floor(location.z) });
+    const water = block?.typeId === "minecraft:water" || block?.typeId === "minecraft:flowing_water";
+    const roll = Math.random();
+    const type = water ? "minecraft:drowned" : FRONTIER_LAND_VARIANTS.find(({ threshold }) => roll < threshold).type;
+    let zombie = entity;
+    if (entity.typeId !== type) {
+      const surface = water || FRONTIER_ZOMBIES.includes(entity.typeId)
+        ? undefined
+        : findSafeSurface(dimension, Math.floor(location.x), Math.floor(location.z), location.y, 6);
+      zombie = dimension.spawnEntity(type, surface ?? location);
+      zombie.addTag(FRONTIER_ZOMBIE_TAG);
+      entity.remove();
+    } else {
+      zombie.addTag(FRONTIER_ZOMBIE_TAG);
+    }
+
+    if (zombie.typeId !== "minecraft:zombie" || originalMount || Math.random() >= 0.12) return;
+    const nearby = dimension.getEntities({ location: zombie.location, maxDistance: 48, tags: [FRONTIER_MOUNT_TAG] });
+    if (nearby.length >= 3) return;
+    const horse = dimension.spawnEntity("minecraft:zombie_horse", zombie.location, { spawnEvent: "minecraft:spawn_adult_with_rider" });
+    horse.addTag(FRONTIER_MOUNT_TAG);
+    system.runTimeout(() => {
+      if (!horse.isValid) return;
+      const rider = horse.getComponent("minecraft:rideable")?.getRiders().find((mob) => mob.typeId === "minecraft:zombie");
+      if (!rider?.isValid) {
+        horse.remove();
+        return;
+      }
+      rider.addTag(FRONTIER_ZOMBIE_TAG);
+      equipFrontierRider(rider);
+      if (zombie.isValid) zombie.remove();
+    }, 5);
   }
 
   function spawnSupplyDropNear(player) {
@@ -138,7 +234,10 @@ export function createBossesModule(ctx) {
     boss.addTag(def.tag);
     boss.nameTag = variant ? variant.title : def.name;
     boss.setDynamicProperty("boss_def", defKey);
-    if (variant) boss.setDynamicProperty("boss_variant", variant.key);
+    if (variant) {
+      boss.setDynamicProperty("boss_variant", variant.key);
+      boss.setProperty("realm_modpack:dragon_skin", DRAGON_SKINS[variant.key] ?? 0);
+    }
 
     const nearbyPlayers = dimension.getPlayers({ location: spawnLoc, maxDistance: 48 }).length;
     const phase = ctx.season.getPhase();
@@ -262,6 +361,7 @@ export function createBossesModule(ctx) {
   }
 
   async function openDevSpawnMenu(player) {
+    if (!ctx.season.canUseTestTools(player)) return;
     const options = [
       ["frostbite_alfa", null, "§1§lFrostbite Alfa (Fase 1)"],
       ["wither_ceniza", null, "§0§lWither de Ceniza (Fase 2)"],
@@ -270,12 +370,16 @@ export function createBossesModule(ctx) {
       ["dragon_errante", "ceniza", "§4§lDragón de Ceniza (Fase 3)"],
       ["dragon_errante", "ancestral", "§5§lDragón Ancestral (Fase 3)"],
     ];
-    const form = new ActionFormData().title("Dev · Invocar Jefe");
+    const form = new ActionFormData()
+      .title("Invocar jefe de prueba")
+      .body("Elige un jefe para invocarlo sin catalizador. Si hay un jefe activo, se reemplazará.");
     for (const [, , label] of options) form.button(label, "textures/items/catalizador_jefe");
     const res = await form.show(player);
-    if (!canApplyForm(player, res) || res.selection === undefined) return;
+    if (!canApplyForm(player, res) || !ctx.season.canUseTestTools(player)) return;
+    const selected = options[res.selection];
+    if (!selected) return;
     clearActiveBosses();
-    const [key, variant] = options[res.selection];
+    const [key, variant] = selected;
     const view = player.getViewDirection();
     const tx = Math.floor(player.location.x + view.x * 7);
     const tz = Math.floor(player.location.z + view.z * 7);
@@ -310,7 +414,7 @@ export function createBossesModule(ctx) {
       }
 
       const loc = boss.location;
-      const target = boss.dimension.getPlayers({ location: loc, maxDistance: 40 })[0];
+      const target = boss.dimension.getPlayers({ location: loc, maxDistance: info.defKey === "dragon_errante" ? 72 : 40, closest: 1 })[0];
       if (!target) continue;
 
       ctx.radar.setGlobalPin({
@@ -324,7 +428,9 @@ export function createBossesModule(ctx) {
         expiresAt: Date.now() + 20 * 60 * 1000,
       });
 
-      if (info.defKey === "dragon_errante" || info.defKey === "wither_ceniza") {
+      if (info.defKey === "dragon_errante") continue;
+
+      if (info.defKey === "wither_ceniza") {
         const dx = target.location.x - loc.x;
         const dy = (target.location.y + 4) - loc.y;
         const dz = target.location.z - loc.z;
@@ -348,17 +454,6 @@ export function createBossesModule(ctx) {
         } catch {
           // Fuera de límites.
         }
-      } else if (info.defKey === "dragon_errante" && (info.variant?.key === "ceniza" || info.variant?.key === "ancestral")) {
-        try {
-          boss.dimension.spawnEntity("minecraft:lightning_bolt", target.location);
-          boss.dimension.createExplosion(target.location, 1.5, {
-            breaksBlocks: chaosAllowed,
-            causesFire: info.variant?.key === "ceniza",
-            source: boss,
-          });
-        } catch {
-          // Fuera de límites.
-        }
       }
 
       const nearby = boss.dimension.getPlayers({ location: loc, maxDistance: 12 });
@@ -373,20 +468,39 @@ export function createBossesModule(ctx) {
           p.addEffect("darkness", 100, { amplifier: 0 });
           p.applyDamage(7, { cause: EntityDamageCause.sonicBoom, damagingEntity: boss });
           dimSound(boss.dimension, "mob.warden.sonic_boom", loc, { volume: 1.0 });
-        } else if (info.defKey === "dragon_errante") {
-          const eff = info.variant?.effect ?? "slowness";
-          p.addEffect(eff, 80, { amplifier: 1 });
-          p.applyDamage(6, { cause: EntityDamageCause.magic, damagingEntity: boss });
         }
       }
     }
   }, 20);
 
   world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
+    if (bloodMoonActive && frontierBloodMoon && entity.dimension.id === OVERWORLD) {
+      if (cause === EntityInitializationCause.Loaded) return;
+      if (entity.typeId !== "minecraft:zombie_horse"
+        && !entity.getComponent("minecraft:type_family")?.hasTypeFamily("monster")) return;
+      system.runTimeout(() => {
+        if (!entity.isValid || !bloodMoonActive || !frontierBloodMoon || ctx.season.getPhase() >= 2
+          || world.getDifficulty() === Difficulty.Peaceful || !world.gameRules.doMobSpawning) return;
+        try {
+          if (entity.typeId === "minecraft:zombie_horse") {
+            for (const rider of entity.getComponent("minecraft:rideable")?.getRiders() ?? []) {
+              if (rider.isValid && FRONTIER_ZOMBIES.includes(rider.typeId)) equipFrontierRider(rider);
+            }
+          } else {
+            transformFrontierHostile(entity);
+          }
+        } catch (error) {
+          if (error.name !== "LocationInUnloadedChunkError" && error.name !== "LocationOutOfWorldBoundariesError") {
+            console.warn(`[Luna de Sangre] ${String(error)}`);
+          }
+        }
+      }, entity.typeId === "minecraft:zombie_horse" ? 5 : 2);
+      return;
+    }
     if (!bloodMoonActive || cause !== EntityInitializationCause.Spawned || entity.typeId !== "minecraft:zombie"
       || entity.dimension.id !== OVERWORLD) return;
     system.run(() => {
-      if (!entity.isValid || entity.hasTag("srv_blood_moon") || entity.hasTag("srv_wave")) return;
+      if (!entity.isValid || entity.hasTag("srv_blood_moon") || entity.hasTag("srv_wave") || entity.hasTag("srv_spawn_bonus")) return;
       if (world.getDifficulty() === Difficulty.Peaceful || !world.gameRules.doMobSpawning) return;
       if (Math.random() > 0.25) return;
       const nearby = entity.dimension.getEntities({ location: entity.location, maxDistance: 48, tags: ["srv_blood_moon"] }).length;
@@ -394,7 +508,8 @@ export function createBossesModule(ctx) {
       try {
         const z = entity.dimension.spawnEntity("minecraft:zombie", entity.location);
         z.addTag("srv_blood_moon");
-        const eq = z.getComponent("minecraft:equippable");
+        // Survival garantiza el equipo de los zombis en Abismo y Cielos.
+        const eq = ctx.season.getPhase() < 3 ? z.getComponent("minecraft:equippable") : undefined;
         if (eq) {
           if (Math.random() < 0.35) {
             for (const [slot, id] of ARMOR_SET) eq.setEquipment(slot, new ItemStack(id, 1));
@@ -417,6 +532,9 @@ export function createBossesModule(ctx) {
     if (!def) return;
     const vKey = String(entity.getDynamicProperty("boss_variant") ?? "");
     const variant = def.variants?.find((v) => v.key === vKey) ?? null;
+    if (defKey === "dragon_errante") {
+      entity.setProperty("realm_modpack:dragon_skin", DRAGON_SKINS[variant?.key] ?? 0);
+    }
     activeBosses.set(entity.id, {
       entity,
       defKey,
@@ -431,8 +549,15 @@ export function createBossesModule(ctx) {
 
   world.afterEvents.entityHurt.subscribe(({ hurtEntity, damageSource }) => {
     const info = activeBosses.get(hurtEntity.id);
-    if (!info) return;
-    if (damageSource.damagingEntity instanceof Player) info.contributors.add(damageSource.damagingEntity.id);
+    const attacker = damageSource.damagingEntity;
+    if (info && attacker instanceof Player) info.contributors.add(attacker.id);
+
+    if (!(hurtEntity instanceof Player) || !hurtEntity.isValid || !attacker?.isValid
+      || damageSource.cause !== EntityDamageCause.entityAttack) return;
+    const dragon = activeBosses.get(attacker.id);
+    if (dragon?.defKey !== "dragon_errante") return;
+    hurtEntity.addEffect(dragon.variant?.effect ?? "slowness", 80, { amplifier: 1 });
+    dimSound(attacker.dimension, "mob.enderdragon.growl", attacker.location, { volume: 1, pitch: 1.3 });
   });
 
   world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
@@ -450,11 +575,14 @@ export function createBossesModule(ctx) {
 
   system.runInterval(() => {
     const time = world.getTimeOfDay();
-    if (bloodMoonActive && (time < 12500 || time >= 23000)) endBloodMoon();
+    const phase = ctx.season.getPhase();
+    if (bloodMoonActive && (time < 12500 || time >= 23000 || (frontierBloodMoon && phase >= 2))) endBloodMoon();
     if (ctx.season.isPaused("eventos") || world.getDifficulty() === Difficulty.Peaceful) return;
 
-    const phase = ctx.season.getPhase();
     const mcDay = world.getDay();
+    if (phase < 2 && !bloodMoonActive && time >= 13000 && time < 23000) {
+      rollFrontierBloodMoon(mcDay);
+    }
     const owPlayers = world.getPlayers().filter((p) => p.isValid && p.dimension.id === OVERWORLD);
     if (!owPlayers.length) return;
 
@@ -485,6 +613,7 @@ export function createBossesModule(ctx) {
   }, 200);
 
   return {
+    isFrontierBloodMoon: () => bloodMoonActive && frontierBloodMoon,
     spawnBoss,
     clearActiveBosses,
     triggerBloodMoon,

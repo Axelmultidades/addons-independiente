@@ -4,7 +4,10 @@
     "description": {
       "identifier": "realm_modpack:dragon_errante",
       "is_spawnable": false,
-      "is_summonable": true
+      "is_summonable": true,
+      "properties": {
+        "realm_modpack:dragon_skin": { "type": "int", "range": [0, 2], "default": 0, "client_sync": true }
+      }
     },
     "components": {
       "minecraft:type_family": { "family": ["monster", "dragon", "boss", "dragon_errante"] },
@@ -16,11 +19,9 @@
       },
       "minecraft:scale": { "value": 1.0 },
       "minecraft:collision_box": { "width": 2.8, "height": 2.2 },
-      "minecraft:movement": { "value": 0.42 },
-      "minecraft:flying_speed": { "value": 0.42 },
+      "minecraft:movement": { "value": 1.35 },
       "minecraft:can_fly": {},
-      "minecraft:movement.fly": {},
-      "minecraft:navigation.fly": { "can_path_over_water": true, "can_path_from_air": true },
+      "minecraft:movement.glide": { "speed_when_turning": 0.2, "start_speed": 0.1 },
       "minecraft:attack": { "damage": 14 },
       "minecraft:knockback_resistance": { "value": 1.0 },
       "minecraft:fire_immune": {},
@@ -29,11 +30,20 @@
       "minecraft:follow_range": { "value": 72, "max": 72 },
       "minecraft:behavior.nearest_attackable_target": {
         "priority": 1,
-        "must_see": false,
+        "reselect_targets": true,
+        "scan_interval": 20,
+        "target_search_height": 80,
+        "within_radius": 72,
+        "must_see": true,
         "entity_types": [{ "filters": { "test": "is_family", "subject": "other", "value": "player" }, "max_dist": 72 }]
       },
-      "minecraft:behavior.melee_attack": { "priority": 2, "track_target": true },
-      "minecraft:behavior.float_wander": { "priority": 4, "must_reach": false }
+      "minecraft:behavior.swoop_attack": { "priority": 2 },
+      "minecraft:behavior.circle_around_anchor": {
+        "priority": 3,
+        "goal_radius": 2,
+        "height_above_target_range": { "min": 14, "max": 24 },
+        "height_offset_range": { "min": -3, "max": 4 }
+      }
     }
   }
 }

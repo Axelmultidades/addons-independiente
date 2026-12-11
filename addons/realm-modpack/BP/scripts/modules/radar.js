@@ -8,7 +8,16 @@ const PRIVATE_KEY = "rmp_private_pins";
 const TARGET_KEY = "rmp_radar_target";
 const MODE_KEY = "rmp_radar_mode"; // "hud" | "off"
 const CELL_STEP = 3;
-const GRID_R = 4; // 9x9 celdas en el minimapa de esquina
+const GRID_R = 6;
+const GLYPH_START = 0xe700;
+const TERRAIN_STRIDE = 20;
+const FRAME_START = 240;
+const PIN_MARKER = { shop: 9, structure: 10, boss: 11, event: 12, death: 13, waystone: 14, base: 15 };
+const BIOME_NAMES = {
+  bosque_invernal: "Bosque Invernal", paramo_cenizo: "P?ramo Cenizo",
+  plains: "Llanura", forest: "Bosque", cold_taiga: "Taiga nevada", ocean: "Oc?ano",
+  river: "R?o", desert: "Desierto", savanna: "Sabana", swamp: "Pantano",
+};
 
 const KIND_TAG = {
   shop: "§aT",
@@ -19,21 +28,53 @@ const KIND_TAG = {
   waystone: "§5W",
 };
 
-const COMPASS = ["S", "SO", "O", "NO", "N", "NE", "E", "SE"];
-const PLAYER_ARROW = ["▼", "↙", "◀", "↖", "▲", "↗", "▶", "↘"];
+// El orden coincide con el atlas RP/font/glyph_E7.png.
+function terrainIndex(typeId) {
+  if (!typeId || typeId.endsWith(":air")) return 0;
+  if (/water|kelp|seagrass|bubble_column/.test(typeId)) return 3;
+  if (typeId.includes("lava")) return 9;
+  if (typeId.includes("snow")) return 7;
+  if (typeId.includes("ice")) return 8;
+  if (/leaves|azalea|vine/.test(typeId)) return 2;
+  if (/grass|moss|fern|flower/.test(typeId)) return 1;
+  if (/sand|gravel/.test(typeId)) return 4;
+  if (/deepslate|obsidian|basalt|blackstone/.test(typeId)) return 10;
+  if (/netherrack|nylium|wart/.test(typeId)) return 11;
+  if (/dirt|planks|wool|log|terracotta|mud/.test(typeId)) return 6;
+  return 5;
+}
 
-function blockGlyph(typeId) {
-  if (!typeId) return "§0■";
-  if (typeId.includes("water")) return "§9■";
-  if (typeId.includes("lava")) return "§6■";
-  if (typeId.includes("snow")) return "§f■";
-  if (typeId.includes("ice")) return "§b■";
-  if (typeId.includes("leaves")) return "§2▓";
-  if (typeId.includes("grass") || typeId.includes("moss")) return "§a■";
-  if (typeId.includes("sand")) return "§e■";
-  if (typeId.includes("planks") || typeId.includes("wool") || typeId.includes("brick") || typeId.includes("log")) return "§6▓";
-  if (typeId.includes("deepslate") || typeId.includes("obsidian") || typeId.includes("basalt")) return "§8■";
-  return "§7■";
+function glyph(index) {
+  return String.fromCharCode(GLYPH_START + index);
+}
+
+function frameMap(grid) {
+  const center = (grid.length - 1) / 2;
+  const edge = (cornerLeft, line, compass, cornerRight) =>
+    glyph(FRAME_START + cornerLeft)
+    + Array.from({ length: grid.length }, (_, i) => glyph(FRAME_START + (i === center ? compass : line))).join("")
+    + glyph(FRAME_START + cornerRight);
+  return [
+    edge(0, 4, 8, 1),
+    ...grid.map((row, i) => glyph(FRAME_START + (i === center ? 10 : 6)) + row.join("")
+      + glyph(FRAME_START + (i === center ? 11 : 7))),
+    edge(2, 5, 9, 3),
+  ];
+}
+
+function formatMapInfo(player) {
+  const { x, y, z } = player.location;
+  let area = dimLabel(dimKey(player.dimension));
+  try {
+    const biome = player.dimension.getBiome({ x: Math.floor(x), y: Math.floor(y), z: Math.floor(z) });
+    const id = biome.id.split(":").at(-1);
+    area = BIOME_NAMES[id] ?? id.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
+  } catch {
+    // Conserva el nombre de la dimensi?n mientras carga el terreno.
+  }
+  const minutes = (Math.floor(world.getTimeOfDay() * 60 / 1000) + 360) % 1440;
+  const time = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  return [`?eX ${Math.floor(x)}  Y ${Math.floor(y)}  Z ${Math.floor(z)}`, `?f${area}  ?7${time}`];
 }
 
 export function createRadarModule(ctx) {
@@ -88,20 +129,28 @@ export function createRadarModule(ctx) {
     return [...glob, ...priv];
   }
 
-  function sampleTile(dim, cx, cz) {
-    const key = `${dim.id}:${cx},${cz}`;
+  function sampleTile(dim, cx, cz, step, budget) {
+    const key = `${dim.id}:${step}:${cx},${cz}`;
     const cached = tileCache.get(key);
-    if (cached) return cached;
-    let glyph = "§8■";
+    if (cached && cached.expires > system.currentTick) return cached.terrain;
+    if (budget.remaining <= 0) return cached?.terrain ?? 0;
+    budget.remaining--;
+    let terrain = 0;
+    const x = cx * step + Math.floor(step / 2);
+    const z = cz * step + Math.floor(step / 2);
     try {
-      const top = dim.getTopmostBlock({ x: cx * CELL_STEP + 1, z: cz * CELL_STEP + 1 });
-      if (top) glyph = blockGlyph(top.typeId);
+      const top = dim.getTopmostBlock({ x, z });
+      if (top) {
+        // El bloque superior s?lido puede quedar bajo el agua.
+        const above = top.above();
+        terrain = terrainIndex(above?.isLiquid ? above.typeId : top.typeId);
+      }
     } catch {
-      return glyph;
+      // Los chunks a?n descargados aparecer?n como terreno desconocido.
     }
-    if (tileCache.size > 3000) tileCache.clear();
-    tileCache.set(key, glyph);
-    return glyph;
+    if (!cached && tileCache.size >= 6000) tileCache.delete(tileCache.keys().next().value);
+    tileCache.set(key, { terrain, expires: system.currentTick + (terrain ? 400 : 40) });
+    return terrain;
   }
 
   function pinGlyph(pin) {
@@ -125,103 +174,79 @@ export function createRadarModule(ctx) {
     return "↓";
   }
 
-  function buildMinimapText(player) {
-    const loc = player.location;
-    const dim = player.dimension;
-    const pcx = Math.floor(loc.x / CELL_STEP);
-    const pcz = Math.floor(loc.z / CELL_STEP);
-
-    const grid = [];
-    for (let dz = -GRID_R; dz <= GRID_R; dz++) {
-      const row = [];
-      for (let dx = -GRID_R; dx <= GRID_R; dx++) {
-        row.push(sampleTile(dim, pcx + dx, pcz + dz));
+  function renderMap(player, radius, step, pins, scanLimit) {
+    const { location, dimension } = player;
+    const cx = Math.floor(location.x / step);
+    const cz = Math.floor(location.z / step);
+    const size = 2 * radius + 1;
+    const markers = Array.from({ length: size }, () => Array(size).fill(0));
+    const budget = { remaining: scanLimit };
+    const project = (position, marker) => {
+      const x = Math.floor(position.x / step) - cx + radius;
+      const z = Math.floor(position.z / step) - cz + radius;
+      if (x >= 0 && x < size && z >= 0 && z < size) markers[z][x] = marker;
+    };
+    const range = step * (radius + 1);
+    for (const [family, marker] of [["animal", 18], ["monster", 17]]) {
+      for (const entity of dimension.getEntities({ location, maxDistance: range, families: [family], closest: 32 })) {
+        project(entity.location, entity.hasTag("srv_boss") ? 11 : marker);
       }
-      grid.push(row);
     }
-
-    // Mobs hostiles cercanos como puntos rojos en el minimapa.
-    try {
-      for (const m of dim.getEntities({ location: loc, maxDistance: 15, families: ["monster"] })) {
-        const gx = Math.round((m.location.x - loc.x) / CELL_STEP) + GRID_R;
-        const gz = Math.round((m.location.z - loc.z) / CELL_STEP) + GRID_R;
-        if (gx >= 0 && gx <= GRID_R * 2 && gz >= 0 && gz <= GRID_R * 2) {
-          grid[gz][gx] = m.hasTag("srv_boss") ? "§c✦" : "§c•";
-        }
-      }
-    } catch {
-      // Chunk descargado.
+    for (const other of dimension.getPlayers({ location, maxDistance: range })) {
+      if (other.id !== player.id) project(other.location, 16);
     }
-
-    // Proyecta puntos automáticos (tiendas, altares, jefes, tumba) dentro o en el borde del minimapa.
-    const pins = getAllVisiblePins(player);
-    for (const p of pins) {
-      const gx = Math.max(0, Math.min(GRID_R * 2, Math.round((p.x - loc.x) / CELL_STEP) + GRID_R));
-      const gz = Math.max(0, Math.min(GRID_R * 2, Math.round((p.z - loc.z) / CELL_STEP) + GRID_R));
-      grid[gz][gx] = pinGlyph(p);
+    for (const pin of pins) {
+      project(pin, PIN_MARKER[pin.kind] ?? 19);
     }
-
     const yaw = ((player.getRotation().y % 360) + 360) % 360;
-    const idx = Math.round(yaw / 45) % 8;
-    grid[GRID_R][GRID_R] = `§f${PLAYER_ARROW[idx]}`;
+    markers[radius][radius] = 1 + Math.round(yaw / 45) % 8;
+    const grid = markers.map((row, z) => row.map((marker, x) => {
+      const terrain = sampleTile(dimension, cx + x - radius, cz + z - radius, step, budget);
+      return glyph(terrain * TERRAIN_STRIDE + marker);
+    }));
+    return frameMap(grid);
+  }
 
+  function buildMinimapText(player) {
+    const pins = getAllVisiblePins(player);
+    const loc = player.location;
     const targetId = String(player.getDynamicProperty(TARGET_KEY) ?? "");
-    let focus = pins.find((p) => p.id === targetId);
-    if (!focus) {
-      focus = pins
-        .filter((p) => p.kind === "boss" || p.kind === "event" || p.kind === "death")
-        .sort((a, b) => dist2D(loc, a) - dist2D(loc, b))[0];
-    }
-    if (!focus && pins.length) {
-      focus = [...pins].sort((a, b) => dist2D(loc, a) - dist2D(loc, b))[0];
-    }
+    const sorted = [...pins].sort((a, b) => dist2D(loc, a) - dist2D(loc, b));
+    const focus = pins.find((pin) => pin.id === targetId)
+      ?? sorted.find((pin) => ["boss", "event", "death"].includes(pin.kind))
+      ?? sorted[0];
 
-    const phase = ctx.season.getPhase();
-    const coins = ctx.economy.getCoins(player);
-    const info1 = `§f[${COMPASS[idx]}] §7${Math.floor(loc.x)},${Math.floor(loc.y)},${Math.floor(loc.z)} §8| §eF${phase} §6${coins}M`;
-    let info2 = "§7Sin alertas cercanas";
+    const lines = [...renderMap(player, GRID_R, CELL_STEP, pins, 48), ...formatMapInfo(player)];
     if (focus) {
-      const d = Math.round(dist2D(loc, focus));
-      const arrow = directionArrow(player, focus);
-      info2 = `${pinGlyph(focus)} §f${focus.name.slice(0, 14)} §e${arrow}${d}m`;
+      const distance = Math.round(dist2D(loc, focus));
+      lines.push(`?f${focus.name.slice(0, 17)} ?e${directionArrow(player, focus)}${distance}m`);
     }
-
-    return [...grid.map((r) => r.join("")), info1, info2].join("\n");
+    return lines.join("\n");
   }
 
   async function openTacticalMap(player) {
     const pins = getAllVisiblePins(player);
-    const loc = player.location;
-    const radius = 5;
-    const maxDist = pins.reduce((m, p) => Math.max(m, Math.abs(p.x - loc.x), Math.abs(p.z - loc.z)), 180);
-    const cellBlocks = Math.max(40, Math.ceil(maxDist / radius));
-    const grid = Array.from({ length: radius * 2 + 1 }, () => Array(radius * 2 + 1).fill("§8·"));
-
-    for (const p of pins) {
-      const gx = Math.max(-radius, Math.min(radius, Math.round((p.x - loc.x) / cellBlocks)));
-      const gz = Math.max(-radius, Math.min(radius, Math.round((p.z - loc.z) / cellBlocks)));
-      grid[gz + radius][gx + radius] = pinGlyph(p);
-    }
-    grid[radius][radius] = "§f◆";
-
+    const location = player.location;
     const nearbyList = [...pins]
-      .sort((a, b) => dist2D(loc, a) - dist2D(loc, b))
+      .sort((a, b) => dist2D(location, a) - dist2D(location, b))
       .slice(0, 7)
-      .map((p) => `${pinGlyph(p)} §f${p.name} §7(${Math.round(dist2D(loc, p))}m · ${p.x},${p.z})`);
-
+      .map((pin) => `${pinGlyph(pin)} ?f${pin.name} ?7(${Math.round(dist2D(location, pin))}m ? ${pin.x},${pin.z})`);
+    const radius = 7;
+    const step = 5;
     const body = [
-      `§7Escala: §f1 celda = ${cellBlocks} bloques §8| §7Norte arriba (↑)`,
+      ...renderMap(player, radius, step, pins, (radius * 2 + 1) ** 2),
+      ...formatMapInfo(player),
       "",
-      ...grid.map((r) => r.join(" ")),
-      "",
-      "§f◆ §7Tú · §aT §7Mercado · §dA §7Altar · §bR §7Ruina · §c✦ §7Jefe · §e★ §7Evento · §5W §7Piedra · §4† §7Tumba",
-      ...(nearbyList.length ? ["", ...nearbyList] : ["", "§7Explora para descubrir estructuras y mercados."]),
+      `?7Una celda = ${step} bloques. Norte arriba.`,
+      "?a$ Mercado  ?b? Estructura  ?c! Jefe  ?e* Evento",
+      "?6F Pin  ?f@ Jugador  ?c? Hostil  ?eo Animal",
+      ...(nearbyList.length ? ["", ...nearbyList] : []),
     ].join("\n");
 
     await new ActionFormData()
-      .title("Mapa Ampliado (Automático)")
+      .title("Mapa del Realm")
       .body(body)
-      .button("§0§lCerrar", "textures/items/compass_item")
+      .button("Cerrar", "textures/items/compass_item")
       .show(player);
   }
 
@@ -298,6 +323,11 @@ export function createRadarModule(ctx) {
       }
     }
   }, 8);
+
+  world.afterEvents.playerLeave.subscribe(({ playerId }) => {
+    lastHudText.delete(playerId);
+    lastHudTick.delete(playerId);
+  });
 
   return {
     getGlobalPins,

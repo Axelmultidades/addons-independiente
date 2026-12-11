@@ -1,10 +1,11 @@
-import { Player, PlayerPermissionLevel, system, world } from "@minecraft/server";
+import { Player, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { DEV_MODE, PHASE_NAMES } from "./config.js";
+import { PHASE_NAMES } from "./config.js";
 import { createSeasonCore } from "./core/season.js";
 import * as utils from "./core/utils.js";
 import { createArsenalModule } from "./modules/arsenal.js";
 import { createBossesModule } from "./modules/bosses.js";
+import { createCasinoModule } from "./modules/casino.js";
 import { createEconomyModule } from "./modules/economy.js";
 import { createRadarModule } from "./modules/radar.js";
 import { createSledModule } from "./modules/sled.js";
@@ -18,6 +19,7 @@ const openDiaries = new Set();
 ctx.season = createSeasonCore();
 ctx.radar = createRadarModule(ctx);
 ctx.economy = createEconomyModule(ctx);
+ctx.casino = createCasinoModule(ctx);
 ctx.worldGen = createWorldModule(ctx);
 ctx.survival = createSurvivalModule(ctx);
 ctx.bosses = createBossesModule(ctx);
@@ -30,19 +32,19 @@ async function openDiaryMenu(player) {
   openDiaries.add(player.id);
   try {
     const phase = ctx.season.getPhase();
-    const isDev = DEV_MODE && player.playerPermissionLevel === PlayerPermissionLevel.Operator;
+    const canTest = ctx.season.canUseTestTools(player);
     const form = new ActionFormData()
       .title("Diario y Radar del Realm")
-      .body(`§7Día real: §f${ctx.season.getRealDay()} §8| §eFase ${phase} (${PHASE_NAMES[phase]})\n§7Monedas: §6${ctx.economy.getCoins(player)}\n§7Progresión 100 % automática por días reales.`)
+      .body(`§7${ctx.season.getDayLabel()}: §f${ctx.season.getRealDay()} §8| §eFase ${phase} (${PHASE_NAMES[phase]})\n§7Monedas: §6${ctx.economy.getCoins(player)}`)
       .button("§1§lMinimapa y Lugares", "textures/items/compass_item")
       .button("§0§lEstado de Temporada", "textures/items/clock_item");
-    if (isDev) form.button("§5§l[DEV] Centro de Pruebas QA", "textures/items/catalizador_jefe");
+    if (canTest) form.button("§5§lCentro de Pruebas", "textures/items/catalizador_jefe");
 
     const res = await form.show(player);
     if (!utils.canApplyForm(player, res)) return;
     if (res.selection === 0) await ctx.radar.openRadarMenu(player);
     else if (res.selection === 1) await ctx.season.openStatusMenu(player, ctx);
-    else if (isDev && res.selection === 2) await ctx.season.openDevMenu(player, ctx);
+    else if (canTest && res.selection === 2) await ctx.season.openDevMenu(player, ctx);
   } catch (error) {
     console.warn(`[RealmModpack] ${String(error)}`);
   } finally {
@@ -50,7 +52,7 @@ async function openDiaryMenu(player) {
   }
 }
 
-system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
+system.beforeEvents.startup.subscribe(({ itemComponentRegistry, blockComponentRegistry }) => {
   itemComponentRegistry.registerCustomComponent("realm_modpack:diario", {
     onUse({ source }) {
       if (source instanceof Player) void openDiaryMenu(source);
@@ -63,6 +65,7 @@ system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
   });
   ctx.arsenal.registerComponents(itemComponentRegistry);
   ctx.waystones.registerComponents(itemComponentRegistry);
+  ctx.casino.registerComponents(blockComponentRegistry, itemComponentRegistry);
 });
 
 // Entrega el Diario y Radar automáticamente una única vez a cada jugador nuevo.

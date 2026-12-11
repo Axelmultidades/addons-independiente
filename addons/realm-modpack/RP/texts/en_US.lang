@@ -7,3 +7,6 @@ entity.realm_modpack:frostbite_alfa.name=Alpha Frostbite
 entity.realm_modpack:wither_ceniza.name=Ash Wither
 entity.realm_modpack:warden_abismo.name=Abyss Warden
 entity.realm_modpack:dragon_errante.name=Wandering Dragon
+
+item.realm_modpack:corazon_gremio.name=Guild Heart
+tile.realm_modpack:casino_rodillo.name=Casino Reel

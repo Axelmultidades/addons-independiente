@@ -1,0 +1,32 @@
+{
+  "resource_pack_name": "realm_modpack",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "rmp_rodillo_totem": {
+      "textures": "textures/blocks/casino/totem"
+    },
+    "rmp_rodillo_dorada": {
+      "textures": "textures/blocks/casino/dorada"
+    },
+    "rmp_rodillo_corazon": {
+      "textures": "textures/blocks/casino/corazon"
+    },
+    "rmp_rodillo_tarta": {
+      "textures": "textures/blocks/casino/tarta"
+    },
+    "rmp_rodillo_estofado": {
+      "textures": "textures/blocks/casino/estofado"
+    },
+    "rmp_rodillo_manzana": {
+      "textures": "textures/blocks/casino/manzana"
+    },
+    "rmp_rodillo_papa": {
+      "textures": "textures/blocks/casino/papa"
+    },
+    "rmp_rodillo_pan": {
+      "textures": "textures/blocks/casino/pan"
+    }
+  }
+}

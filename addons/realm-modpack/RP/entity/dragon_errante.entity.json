@@ -4,11 +4,15 @@
     "description": {
       "identifier": "realm_modpack:dragon_errante",
       "materials": { "default": "entity_alphatest" },
-      "textures": { "default": "textures/entity/dragon_errante" },
+      "textures": {
+        "escarcha": "textures/entity/dragon_errante",
+        "ceniza": "textures/entity/dragon_ceniza",
+        "ancestral": "textures/entity/dragon_ancestral"
+      },
       "geometry": { "default": "geometry.rmp_dragon_errante" },
       "animations": { "fly": "animation.rmp.dragon_fly" },
       "scripts": { "animate": ["fly"] },
-      "render_controllers": ["controller.render.rmp_boss"]
+      "render_controllers": ["controller.render.rmp_dragon"]
     }
   }
 }

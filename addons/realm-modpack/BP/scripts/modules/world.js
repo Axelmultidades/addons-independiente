@@ -1,9 +1,12 @@
 import { system, world } from "@minecraft/server";
+import { PHASE_DAYS } from "../config.js";
 import { createItemStack, dimKey, findSafeSurface, isSpawnProtected, safeJson } from "../core/utils.js";
 
 const CELL_SIZE = 240;
 const CELLS_KEY = "rmp_world_cells";
 const OVERWORLD = "minecraft:overworld";
+const NETHER = "minecraft:nether";
+const NETHER_UNLOCK_PHASE = 2;
 
 function cellHash(cx, cz) {
   let h = (cx * 374761393 + cz * 668265263) ^ 0x5bf03635;
@@ -74,6 +77,44 @@ function fillLootChest(dim, loc, kind) {
 }
 
 export function createWorldModule(ctx) {
+  function isNetherOpen() {
+    return ctx.season.getPhase() >= NETHER_UNLOCK_PHASE;
+  }
+
+  function enforceNetherAccess(player, entry) {
+    if (!player.isValid || player.dimension.id !== NETHER || isNetherOpen()) return;
+    const dimension = world.getDimension(OVERWORLD);
+    let returned = false;
+    if (entry?.fromDimension.id === OVERWORLD) {
+      const { x, y, z } = entry.fromLocation;
+      for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
+        const exit = findSafeSurface(dimension, Math.floor(x) + dx, Math.floor(z) + dz, y, 6);
+        if (exit && player.tryTeleport(exit, { dimension, checkForBlocks: true })) {
+          returned = true;
+          break;
+        }
+      }
+    }
+    if (!returned) {
+      const spawn = world.getDefaultSpawnLocation();
+      const exit = findSafeSurface(dimension, Math.floor(spawn.x), Math.floor(spawn.z)) ?? spawn;
+      player.teleport(exit, { dimension });
+    }
+    player.sendMessage(`§eEl Nether se abre en Asedio, el día ${PHASE_DAYS[NETHER_UNLOCK_PHASE]} de la temporada.`);
+  }
+
+  world.afterEvents.playerDimensionChange.subscribe((event) => {
+    if (event.toDimension.id === NETHER) enforceNetherAccess(event.player, event);
+  });
+
+  world.afterEvents.playerSpawn.subscribe(({ player }) => enforceNetherAccess(player));
+
+  // También aplica si el administrador retrocede la fase con jugadores en el Nether.
+  system.runInterval(() => {
+    if (isNetherOpen()) return;
+    for (const player of world.getDimension(NETHER).getPlayers()) enforceNetherAccess(player);
+  }, 20);
+
   function getGeneratedCells() {
     return new Set(safeJson(world.getDynamicProperty(CELLS_KEY), []));
   }
@@ -269,6 +310,7 @@ export function createWorldModule(ctx) {
       const bx = Math.floor(pos.x);
       const by = Math.floor(pos.y);
       const bz = Math.floor(pos.z);
+      if (h % 29 === 0 && ctx.casino.build(player.dimension, { x: bx, y: by, z: bz })) continue;
       if (roll < 3) buildGuildMarket(player.dimension, bx, by, bz, "Mercado del Gremio");
       else if (roll < 6) buildAltar(player.dimension, bx, by, bz);
       else if (roll < 8) buildRuinedTower(player.dimension, bx, by, bz);
@@ -300,6 +342,7 @@ export function createWorldModule(ctx) {
 
   return {
     buildStructureNear,
+    isNetherOpen,
     isNearAltar(location, dimName = "overworld", radius = 20) {
       return ctx.radar.getGlobalPins().some(
         (p) => p.dim === dimName && p.name === "Altar Antiguo" && Math.hypot(p.x - location.x, p.z - location.z) <= radius

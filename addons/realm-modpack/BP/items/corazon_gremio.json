@@ -1,0 +1,13 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": { "identifier": "realm_modpack:corazon_gremio" },
+    "components": {
+      "minecraft:display_name": { "value": "item.realm_modpack:corazon_gremio.name" },
+      "minecraft:icon": "rmp_corazon_gremio",
+      "minecraft:max_stack_size": 1,
+      "minecraft:interact_button": true,
+      "realm_modpack:usar_corazon": {}
+    }
+  }
+}

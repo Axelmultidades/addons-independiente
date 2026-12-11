@@ -1,6 +1,15 @@
 {
   "format_version": "1.8.0",
   "render_controllers": {
+    "controller.render.rmp_dragon": {
+      "arrays": {
+        "textures": { "Array.dragon_skins": ["Texture.escarcha", "Texture.ceniza", "Texture.ancestral"] }
+      },
+      "geometry": "Geometry.default",
+      "materials": [{ "*": "Material.default" }],
+      "textures": ["Array.dragon_skins[query.property('realm_modpack:dragon_skin')]"],
+      "is_hurt_color": { "r": 1.0, "g": 0.25, "b": 0.25, "a": 0.45 }
+    },
     "controller.render.rmp_boss": {
       "geometry": "Geometry.default",
       "materials": [{ "*": "Material.default" }],
