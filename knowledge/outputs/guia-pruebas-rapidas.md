@@ -30,13 +30,13 @@ python tools/addon.py check realm-modpack
 ```powershell
 python tools/addon.py build realm-modpack --dev
 ```
-Genera **`dist-dev/realm-modpack-dev.mcaddon`** (`DEV_MODE = true`).
+Genera **`dist-dev/realm-modpack-dev.mcaddon`** (`DEV_MODE = true`). Si vas a reimportar una actualización en el mismo mundo sin borrar el caché anterior, sube primero la versión con `python tools/addon.py bump realm-modpack` (o añade `--bump` al comando `build`).
 
 ### Opción B · Prueba final de Producción (exactamente lo que va al Realm)
-El paquete ya viene en **`dist/realm-modpack.mcaddon`** (`DEV_MODE = false`). Si modificaste código, reconstrúyelo antes:
+El paquete ya viene en **`dist/realm-modpack.mcaddon`** (`DEV_MODE = false`). Si modificaste código, sube la versión y reconstrúyelo antes:
 
 ```powershell
-python tools/addon.py build realm-modpack
+python tools/addon.py build realm-modpack --bump
 ```
 
 ---

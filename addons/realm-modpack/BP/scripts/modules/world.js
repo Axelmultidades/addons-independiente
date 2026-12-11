@@ -131,7 +131,7 @@ export function createWorldModule(ctx) {
       setBlockSafe(dim, x, y, z + 1, "minecraft:crying_obsidian");
       setBlockSafe(dim, x, y, z, "minecraft:crying_obsidian");
       setBlockSafe(dim, x, y + 1, z, "minecraft:enchanting_table");
-      fillLootChest(dim, { x: x + 2, y, z + 2 }, "altar");
+      fillLootChest(dim, { x: x + 2, y, z: z + 2 }, "altar");
       yield;
       ctx.radar.setGlobalPin({
         id: `altar_${x}_${z}`,
@@ -212,7 +212,7 @@ export function createWorldModule(ctx) {
       setBlockSafe(dim, x - 2, y, z - 2, "minecraft:campfire");
       setBlockSafe(dim, x, y + 3, z, "minecraft:lantern");
       setBlockSafe(dim, x + 1, y, z - 1, "minecraft:barrel");
-      fillLootChest(dim, { x: x - 1, y, z + 1 }, "frozen");
+      fillLootChest(dim, { x: x - 1, y, z: z + 1 }, "frozen");
       yield;
       ctx.radar.setGlobalPin({
         id: `frozen_${x}_${z}`,

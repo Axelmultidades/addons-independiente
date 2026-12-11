@@ -4,21 +4,37 @@
     "name": "Realm Modpack BP",
     "description": "Modpack unificado para Realm Bedrock 26.70: temporada real, radar HUD, tiendas NPC sin aldeanos, biomas, jefes competitivos, arsenal no crafteable y trineo.",
     "uuid": "52581635-30a4-4394-99cf-5a630c229f9f",
-    "version": [1, 0, 0],
-    "min_engine_version": [1, 21, 110]
+    "version": [
+      1,
+      0,
+      2
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      110
+    ]
   },
   "modules": [
     {
       "type": "data",
       "uuid": "07b3ca63-d615-4201-a85f-ffe9f604fb84",
-      "version": [1, 0, 0]
+      "version": [
+        1,
+        0,
+        2
+      ]
     },
     {
       "type": "script",
       "language": "javascript",
       "entry": "scripts/main.js",
       "uuid": "4b71f3c2-9d64-48d8-b4c1-2f93e7a6d108",
-      "version": [1, 0, 0]
+      "version": [
+        1,
+        0,
+        2
+      ]
     }
   ],
   "metadata": {
@@ -27,7 +43,11 @@
   "dependencies": [
     {
       "uuid": "10b20272-42b5-4b61-aab3-f03160e4cc76",
-      "version": [1, 0, 0]
+      "version": [
+        1,
+        0,
+        2
+      ]
     },
     {
       "module_name": "@minecraft/server",

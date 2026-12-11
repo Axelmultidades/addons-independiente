@@ -66,14 +66,25 @@ def _check_bp_assets(bp, manifest):
             entry = bp / module.get("entry", "")
             if not entry.is_file():
                 raise ValueError(f"No existe el punto de entrada de script: {module.get('entry')}")
-    for script in sorted((bp / "scripts").rglob("*.js")) if (bp / "scripts").exists() else []:
+    scripts = sorted((bp / "scripts").rglob("*.js")) if (bp / "scripts").exists() else []
+    for script in scripts:
         text = script.read_text(encoding="utf-8-sig")
         if DEV_FLAG_RE.search(text):
             raise ValueError(f"{script.relative_to(bp)} tiene DEV_MODE = true (usa build --dev)")
-        if node:
-            res = subprocess.run([node, "--check", str(script)], capture_output=True, text=True)
-            if res.returncode != 0:
-                raise ValueError(f"Error de sintaxis JS en {script.relative_to(bp)}: {res.stderr.strip()}")
+    if node and scripts:
+        checker = (
+            "import fs from 'node:fs'; import vm from 'node:vm';"
+            "for (const f of JSON.parse(process.argv[1])) {"
+            "  new vm.SourceTextModule(fs.readFileSync(f, 'utf8'), { identifier: f });"
+            "}"
+        )
+        res = subprocess.run(
+            [node, "--no-warnings", "--experimental-vm-modules", "--input-type=module", "-e", checker, json.dumps([str(s) for s in scripts])],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            raise ValueError(f"Error de sintaxis JS (ESM): {res.stderr.strip()}")
     entities_dir = bp / "entities"
     if entities_dir.exists():
         for path in sorted(entities_dir.rglob("*.json")):
@@ -150,6 +161,40 @@ def _pack_bytes(path, dev):
     return text.encode("utf-8")
 
 
+def _next_version(version, part):
+    major, minor, patch = version
+    if part == "major":
+        return [major + 1, 0, 0]
+    if part == "minor":
+        return [major, minor + 1, 0]
+    return [major, minor, patch + 1]
+
+
+def bump(folder, part="patch"):
+    bp_manifest_path = folder / "BP" / "manifest.json"
+    rp_manifest_path = folder / "RP" / "manifest.json"
+    bp = json.loads(bp_manifest_path.read_text(encoding="utf-8-sig"))
+    old_version = bp["header"]["version"]
+    new_version = _next_version(old_version, part)
+
+    for section in [bp["header"], *bp["modules"]]:
+        section["version"] = list(new_version)
+
+    if rp_manifest_path.exists():
+        rp = json.loads(rp_manifest_path.read_text(encoding="utf-8-sig"))
+        rp_uuid = rp["header"]["uuid"]
+        for section in [rp["header"], *rp["modules"]]:
+            section["version"] = list(new_version)
+        for dep in bp.get("dependencies", []):
+            if dep.get("uuid") == rp_uuid:
+                dep["version"] = list(new_version)
+        rp_manifest_path.write_bytes((json.dumps(rp, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+
+    bp_manifest_path.write_bytes((json.dumps(bp, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    print(f"Versión {folder.name}: {'.'.join(map(str, old_version))} -> {'.'.join(map(str, new_version))}")
+    return new_version
+
+
 def build(folder, packs, dev=False):
     out_dir = ROOT / ("dist-dev" if dev else "dist")
     suffix = "-dev.mcaddon" if dev else ".mcaddon"
@@ -181,16 +226,30 @@ def main():
     new.add_argument("--name", required=True)
     new.add_argument("--with-resources", action="store_true")
     commands.add_parser("check").add_argument("slug", nargs="?")
+    bump_cmd = commands.add_parser("bump")
+    bump_cmd.add_argument("slug")
+    bump_cmd.add_argument("--part", choices=["patch", "minor", "major"], default="patch")
     build_cmd = commands.add_parser("build")
     build_cmd.add_argument("slug")
     build_cmd.add_argument("--dev", action="store_true", help="Compila en dist-dev/ con DEV_MODE=true")
+    build_cmd.add_argument("--bump", nargs="?", const="patch", choices=["patch", "minor", "major"], help="Sube versión antes de compilar")
     args = parser.parse_args()
     if args.slug is not None and not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", args.slug):
         parser.error("Usa un nombre de carpeta como equipo-decoracion")
     if args.command == "new":
         create(args.slug, args.name, args.with_resources)
         return
+    if args.command == "bump":
+        folder = ADDONS / args.slug
+        check(folder, {})
+        bump(folder, args.part)
+        check(folder, {})
+        return
     folders = [ADDONS / args.slug] if args.slug else sorted(p for p in ADDONS.iterdir() if p.is_dir())
+    if args.command == "build" and args.bump:
+        for folder in folders:
+            check(folder, {})
+            bump(folder, args.bump)
     seen = {}
     for folder in folders:
         packs = check(folder, seen)
