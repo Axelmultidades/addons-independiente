@@ -70,7 +70,7 @@ function testWave(player, stage) {
 }
 
 registerControl("control_spawn_mobs_hostilles:activate", [1, 2, 3, 0], testWave);
-registerBook("control_spawn_mobs_hostilles:open_book", () => new ModalFormData()
+registerBook("control_spawn_mobs_hostilles:open_book", "Libro de oleadas", 1, () => new ModalFormData()
     .title("Libro de oleadas")
     .dropdown("Estado de las oleadas", ["Desactivadas", "Manual · etapa 1", "Manual · etapa 2",
         "Manual · etapa 3", "Calendario real"], {

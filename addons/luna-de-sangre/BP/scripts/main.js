@@ -1,28 +1,22 @@
-import { Difficulty, EntityInitializationCause, system, world } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
-import { readNumber, registerBook } from "./book.js";
+import { Difficulty, EntityInitializationCause, Player, system, world } from "@minecraft/server";
+import { DEFAULT_PERCENT, isEnabled, openMenu, readNumber } from "./book.js";
 
 const BONUS_TAG = "blood_moon_bonus";
-const DEFAULT_PERCENT = 20;
 const MAX_NEARBY_BONUS = 8;
+const ARMOR = [
+    ["slot.armor.head", "minecraft:iron_helmet"],
+    ["slot.armor.chest", "minecraft:iron_chestplate"],
+    ["slot.armor.legs", "minecraft:iron_leggings"],
+    ["slot.armor.feet", "minecraft:iron_boots"],
+];
+const HAND_ITEMS = ["minecraft:stone_shovel", "minecraft:stone_pickaxe", "minecraft:stone_sword", "minecraft:stone_axe"];
 
-function isEnabled() {
-    return world.getDynamicProperty("blood_moon_enabled") !== false;
-}
-
-registerBook("luna_de_sangre:libro", () => new ModalFormData()
-    .title("Libro de Luna de Sangre")
-    .toggle("Refuerzos nocturnos activos", { defaultValue: isEnabled() })
-    .slider("Zombis extra (%)", 0, 100, { defaultValue: readNumber("bonus_percent", DEFAULT_PERCENT) })
-    .submitButton("Guardar"), (player, [enabled, percent]) => {
-    if (typeof enabled !== "boolean" || typeof percent !== "number") return;
-    if (percent !== readNumber("bonus_percent", DEFAULT_PERCENT)) {
-        world.setDynamicProperty("bonus_credit", 0);
-    }
-    world.setDynamicProperty("blood_moon_enabled", enabled);
-    world.setDynamicProperty("bonus_percent", percent);
-    player.sendMessage(enabled ? `Refuerzos de Luna de Sangre activos al ${percent} %.`
-        : "Refuerzos de Luna de Sangre desactivados.");
+system.beforeEvents.startup.subscribe(({ itemComponentRegistry }) => {
+    itemComponentRegistry.registerCustomComponent("luna_de_sangre:open_menu", {
+        onUse({ source }) {
+            if (source instanceof Player) void openMenu(source);
+        },
+    });
 });
 
 world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
@@ -50,9 +44,23 @@ function countZombie(entity) {
     if (dimension.getEntities({ location, maxDistance: 48, tags: [BONUS_TAG] }).length >= MAX_NEARBY_BONUS) return;
 
     try {
-        dimension.spawnEntity("minecraft:zombie", location).addTag(BONUS_TAG);
+        const zombie = dimension.spawnEntity("minecraft:zombie", location);
+        zombie.addTag(BONUS_TAG);
+        equipBonusZombie(zombie);
     } catch (error) {
         if (error.name !== "LocationInUnloadedChunkError"
             && error.name !== "LocationOutOfWorldBoundariesError") throw error;
     }
+}
+
+/** @param {import("@minecraft/server").Entity} zombie */
+function equipBonusZombie(zombie) {
+    const armored = Math.random() * 100 < readNumber("armor_percent", 0);
+    const handItem = Math.random() * 100 < readNumber("hand_item_percent", 0)
+        ? HAND_ITEMS[Math.floor(Math.random() * HAND_ITEMS.length)]
+        : "minecraft:air";
+    for (const [slot, item] of ARMOR) {
+        zombie.runCommand(`replaceitem entity @s ${slot} 0 ${armored ? item : "minecraft:air"}`);
+    }
+    zombie.runCommand(`replaceitem entity @s slot.weapon.mainhand 0 ${handItem}`);
 }

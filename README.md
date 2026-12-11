@@ -31,5 +31,6 @@ Sigue la [guía de contribución](CONTRIBUTING.md) para publicar cambios y los [
 | [control-spawn-mobs-hostilles](addons/control-spawn-mobs-hostilles/README.md) | Libro para ajustar la cantidad y frecuencia de las oleadas y lanzar una de prueba. |
 | [control-efectos-mobs-hostiles](addons/control-efectos-mobs-hostiles/README.md) | Libro para ajustar la resistencia, duración y probabilidad de élites. |
 | [Luna de Sangre](addons/luna-de-sangre/README.md) | Libro para activar los refuerzos nocturnos y ajustar el porcentaje de zombis extra. |
+| [Trineo](addons/trineo/README.md) | Vehículo fabricable que se engancha al lobo domesticado del jugador. |
 
 Los dos controles empiezan apagados y pueden usar el mismo calendario de días reales al seleccionarlo en sus libros. Cada paquete se puede instalar por separado.

@@ -1,0 +1,57 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Trineo BP",
+    "description": "Trineo BP",
+    "uuid": "6cfb897f-4419-4102-9ab1-53b43db2a391",
+    "version": [
+      0,
+      1,
+      2
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "d86fd44d-ff6a-4deb-b7fe-047fe6954be4",
+      "version": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "8cb80493-9fc3-4b18-b86d-47f0ca5ebcbf",
+      "version": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "metadata": {
+    "product_type": "addon"
+  },
+  "dependencies": [
+    {
+      "uuid": "6a91e870-4620-4a94-8e51-f524e5787ca3",
+      "version": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "trineo:vehiculo",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "component_groups": {
+      "trineo:en_marcha": {
+        "minecraft:movement": { "value": 0.28 },
+        "minecraft:input_ground_controlled": {}
+      }
+    },
+    "components": {
+      "minecraft:type_family": { "family": ["trineo"] },
+      "minecraft:health": { "value": 20, "max": 20 },
+      "minecraft:collision_box": { "width": 1.65, "height": 0.65 },
+      "minecraft:physics": { "has_collision": true, "has_gravity": true },
+      "minecraft:persistent": {},
+      "minecraft:movement.basic": {},
+      "minecraft:variable_max_auto_step": {
+        "base_value": 0.5625,
+        "controlled_value": 1.0,
+        "jump_prevented_value": 0.5625
+      },
+      "minecraft:loot": { "table": "loot_tables/entities/trineo.json" },
+      "minecraft:rideable": {
+        "seat_count": 2,
+        "controlling_seat": 0,
+        "family_types": ["player", "wolf"],
+        "interact_text": "action.interact.trineo.montar",
+        "pull_in_entities": false,
+        "seats": [
+          { "position": [0, 0.49, -0.38], "min_rider_count": 0, "max_rider_count": 2 },
+          {
+            "position": [0, 0, 1.35],
+            "min_rider_count": 1,
+            "max_rider_count": 2,
+            "lock_rider_rotation": 0
+          }
+        ]
+      }
+    },
+    "events": {
+      "trineo:arrancar": { "add": { "component_groups": ["trineo:en_marcha"] } },
+      "trineo:parar": { "remove": { "component_groups": ["trineo:en_marcha"] } }
+    }
+  }
+}

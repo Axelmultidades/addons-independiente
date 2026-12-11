@@ -1,0 +1,9 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": { "identifier": "luna_de_sangre:libro" },
+    "tags": ["crafting_table"],
+    "ingredients": [{ "item": "minecraft:book" }, { "item": "minecraft:redstone" }],
+    "result": { "item": "luna_de_sangre:libro", "count": 1 }
+  }
+}

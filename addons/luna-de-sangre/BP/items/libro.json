@@ -12,7 +12,8 @@
         "value": "Libro de Luna de Sangre"
       },
       "minecraft:icon": "book_normal",
-      "minecraft:max_stack_size": 1
+      "minecraft:max_stack_size": 1,
+      "luna_de_sangre:open_menu": {}
     }
   }
 }

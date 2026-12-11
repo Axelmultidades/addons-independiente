@@ -34,6 +34,10 @@ export function setMode(mode) {
             ?? world.scoreboard.addObjective(OBJECTIVE, "Temporada hostil");
         if (!objective.hasParticipant("start")) objective.setScore("start", seasonDay());
     }
+    const enabledMode = mode === 0 ? world.getDynamicProperty(MODE_PROPERTY) : mode;
+    if (enabledMode === "auto" || (typeof enabledMode === "number" && enabledMode > 0)) {
+        world.setDynamicProperty("last_enabled_mode", enabledMode);
+    }
     world.setDynamicProperty(MODE_PROPERTY, mode);
 }
 

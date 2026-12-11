@@ -1,0 +1,28 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.trineo.lobo_andar": {
+      "loop": true,
+      "bones": {
+        "leg0": {
+          "rotation": ["math.sin(query.anim_time * 660) * 25 - this", 0, 0]
+        },
+        "leg1": {
+          "rotation": ["-math.sin(query.anim_time * 660) * 25 - this", 0, 0]
+        },
+        "leg2": {
+          "rotation": ["-math.sin(query.anim_time * 660) * 25 - this", 0, 0]
+        },
+        "leg3": {
+          "rotation": ["math.sin(query.anim_time * 660) * 25 - this", 0, 0]
+        }
+      }
+    },
+    "animation.trineo.lobo_reposo": {
+      "animation_length": 0.05,
+      "bones": {
+        "leg0": { "rotation": [0, 0, 0] }
+      }
+    }
+  }
+}

@@ -52,7 +52,7 @@ function testNearby(player, stage) {
 }
 
 registerControl("control_efectos_mobs_hostiles:activate", [2, 3, 0], testNearby);
-registerBook("control_efectos_mobs_hostiles:open_book", () => new ModalFormData()
+registerBook("control_efectos_mobs_hostiles:open_book", "Libro de efectos hostiles", 2, () => new ModalFormData()
     .title("Libro de efectos hostiles")
     .dropdown("Estado de los efectos", ["Desactivados", "Manual · resistencia", "Manual · élites",
         "Calendario real"], {

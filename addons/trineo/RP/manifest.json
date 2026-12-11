@@ -1,0 +1,32 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Trineo RP",
+    "description": "Trineo RP",
+    "uuid": "6a91e870-4620-4a94-8e51-f524e5787ca3",
+    "version": [
+      0,
+      1,
+      2
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      90
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "6bffa267-a8aa-48d0-a3f7-0f70e2ba7eab",
+      "version": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "metadata": {
+    "product_type": "addon"
+  }
+}
