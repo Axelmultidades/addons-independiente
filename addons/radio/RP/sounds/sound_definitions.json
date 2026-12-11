@@ -1,12 +1,211 @@
 {
   "format_version": "1.20.20",
   "sound_definitions": {
-    "radio.pista.sintonia_de_prueba": {
-      "category": "music",
+    "radio.pista.sintonia_de_prueba.0": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
       "sounds": [
         {
           "name": "sounds/pistas/sintonia_de_prueba",
-          "stream": true
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.sintonia_de_prueba.1": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/sintonia_de_prueba",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.sintonia_de_prueba.2": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/sintonia_de_prueba",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.sintonia_de_prueba.3": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/sintonia_de_prueba",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.sintonia_de_prueba.4": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/sintonia_de_prueba",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.sintonia_de_prueba.5": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/sintonia_de_prueba",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.sintonia_de_prueba.6": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/sintonia_de_prueba",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.sintonia_de_prueba.7": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/sintonia_de_prueba",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.0": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.1": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.2": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.3": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.4": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.5": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.6": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
+        }
+      ]
+    },
+    "radio.pista.tuki_tuki_tukita.7": {
+      "category": "record",
+      "max_distance": 16,
+      "min_distance": 2,
+      "sounds": [
+        {
+          "name": "sounds/pistas/tuki_tuki_tukita",
+          "is3D": true,
+          "stream": true,
+          "allow_concurrent_streaming": true
         }
       ]
     }

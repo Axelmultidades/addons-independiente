@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 import shutil
@@ -16,6 +17,8 @@ TRACKS = ROOT / "RP/sounds/pistas"
 SOUND_DEFINITIONS = ROOT / "RP/sounds/sound_definitions.json"
 SCRIPT_CATALOG = ROOT / "BP/scripts/pistas.js"
 TRACK_NAME = re.compile(r"[a-z0-9][a-z0-9_-]*")
+RADIO_SLOTS = 8
+RADIO_RANGE = 16
 
 
 def convert_mp3(source, ffmpeg):
@@ -35,9 +38,9 @@ def convert_mp3(source, ffmpeg):
         subprocess.run([
             ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-y",
             "-i", str(source.resolve()), "-map", "0:a:0", "-map_metadata", "-1",
-            "-c:a", "libvorbis", "-q:a", "4", "-ar", "44100", "-ac", "2", "-f", "ogg", str(path),
+            "-c:a", "libvorbis", "-q:a", "4", "-ar", "44100", "-ac", "1", "-f", "ogg", str(path),
         ], check=True)
-        check_vorbis(path)
+        vorbis_length(path)
         # rename evita sobreescribir en Windows si apareció otra pista mientras se convertía.
         if output.exists():
             raise ValueError(f"La pista ya existe: {output.name}")
@@ -47,14 +50,29 @@ def convert_mp3(source, ffmpeg):
     print(f"Convertido: {output.name}")
 
 
-def check_vorbis(path):
+def vorbis_length(path):
     with path.open("rb") as file:
-        header = file.read(27)
-        if len(header) != 27 or header[:5] != b"OggS\0" or not header[26]:
-            raise ValueError(f"Archivo OGG inválido: {path.name}")
-        segments = file.read(header[26])
-        if len(segments) != header[26] or segments[0] < 7 or file.read(7) != b"\x01vorbis":
-            raise ValueError(f"{path.name} debe estar codificado en OGG Vorbis.")
+        sample_rate = 0
+        final_sample = 0
+        while header := file.read(27):
+            if len(header) != 27 or header[:5] != b"OggS\0" or not header[26]:
+                raise ValueError(f"Archivo OGG inválido: {path.name}")
+            segments = file.read(header[26])
+            if len(segments) != header[26]:
+                raise ValueError(f"Archivo OGG incompleto: {path.name}")
+            page = file.read(sum(segments))
+            if len(page) != sum(segments):
+                raise ValueError(f"Archivo OGG incompleto: {path.name}")
+            if sample_rate == 0:
+                if len(page) < 16 or not page.startswith(b"\x01vorbis"):
+                    raise ValueError(f"{path.name} debe estar codificado en OGG Vorbis.")
+                if page[11] != 1:
+                    raise ValueError(f"{path.name} debe estar en mono para reproducirse por proximidad.")
+                sample_rate = int.from_bytes(page[12:16], "little")
+            final_sample = max(final_sample, int.from_bytes(header[6:14], "little", signed=True))
+        if not sample_rate or not final_sample:
+            raise ValueError(f"No se pudo determinar la duración de {path.name}")
+        return math.ceil(final_sample * 20 / sample_rate)
 
 
 def update_catalog():
@@ -71,25 +89,34 @@ def update_catalog():
         seen.add(path.stem)
 
         if path.suffix == ".ogg":
-            check_vorbis(path)
+            ticks = vorbis_length(path)
         else:
             with wave.open(str(path), "rb") as audio:
+                if audio.getnchannels() != 1:
+                    raise ValueError(f"{path.name} debe estar en mono para reproducirse por proximidad.")
                 if audio.getnframes() <= 0:
                     raise ValueError(f"El WAV está vacío: {path.name}")
+                ticks = math.ceil(audio.getnframes() * 20 / audio.getframerate())
         sound_id = f"radio.pista.{path.stem}"
-        definitions[sound_id] = {
-            "category": "music",
-            "sounds": [{"name": f"sounds/pistas/{path.stem}", "stream": path.suffix == ".ogg"}],
-        }
+        for slot in range(RADIO_SLOTS):
+            definitions[f"{sound_id}.{slot}"] = {
+                "category": "record",
+                "max_distance": RADIO_RANGE,
+                "min_distance": 2,
+                "sounds": [{
+                    "name": f"sounds/pistas/{path.stem}", "is3D": True,
+                    "stream": path.suffix == ".ogg", "allow_concurrent_streaming": True,
+                }],
+            }
         title = path.stem.replace("_", " ").replace("-", " ").capitalize()
-        tracks.append({"id": sound_id, "title": title})
+        tracks.append({"id": sound_id, "title": title, "ticks": ticks})
 
     SOUND_DEFINITIONS.write_text(
         json.dumps({"format_version": "1.20.20", "sound_definitions": definitions}, indent=2) + "\n",
         encoding="utf-8",
     )
     SCRIPT_CATALOG.write_text(
-        "// Generado por preparar_musica.py.\nexport const tracks = "
+        f"// Generado por preparar_musica.py.\nexport const RADIO_SLOTS = {RADIO_SLOTS};\nexport const tracks = "
         + json.dumps(tracks, ensure_ascii=False, indent=4) + ";\n",
         encoding="utf-8",
     )

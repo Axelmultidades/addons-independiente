@@ -1,0 +1,7 @@
+{
+  "resource_pack_name": "radio",
+  "texture_name": "atlas.terrain",
+  "texture_data": {
+    "radio_receptor": { "textures": "textures/blocks/radio" }
+  }
+}
