@@ -1,9 +1,8 @@
-import { ItemStack, system, world } from "@minecraft/server";
-import { dimKey, findSafeSurface, isSpawnProtected, safeJson } from "../core/utils.js";
+import { system, world } from "@minecraft/server";
+import { createItemStack, dimKey, findSafeSurface, isSpawnProtected, safeJson } from "../core/utils.js";
 
-const CELL_SIZE = 288;
+const CELL_SIZE = 240;
 const CELLS_KEY = "rmp_world_cells";
-const SPAWN_SHOP_KEY = "rmp_spawn_shop_done";
 const OVERWORLD = "minecraft:overworld";
 
 function cellHash(cx, cz) {
@@ -20,12 +19,12 @@ function setBlockSafe(dim, x, y, z, id) {
   }
 }
 
-function* buildFoundationAndPlatform(dim, cx, baseY, cz, radius, floorId, pillarId, roofId, height) {
+function* prepareFoundation(dim, cx, baseY, cz, radius, floorMain, floorAccent, clearH) {
   for (let dx = -radius; dx <= radius; dx++) {
     for (let dz = -radius; dz <= radius; dz++) {
       const x = cx + dx;
       const z = cz + dz;
-      for (let fy = baseY - 1; fy >= baseY - 4; fy--) {
+      for (let fy = baseY - 1; fy >= baseY - 5; fy--) {
         try {
           const b = dim.getBlock({ x, y: fy, z });
           if (b && !b.isAir && !b.isLiquid) break;
@@ -34,16 +33,13 @@ function* buildFoundationAndPlatform(dim, cx, baseY, cz, radius, floorId, pillar
         }
         setBlockSafe(dim, x, fy, z, "minecraft:cobblestone");
       }
-      setBlockSafe(dim, x, baseY, z, floorId);
-      for (let dy = 1; dy <= height; dy++) setBlockSafe(dim, x, baseY + dy, z, "minecraft:air");
-      if (roofId) setBlockSafe(dim, x, baseY + height + 1, z, roofId);
+      const edge = Math.abs(dx) === radius || Math.abs(dz) === radius;
+      const diag = (Math.abs(dx) + Math.abs(dz)) % 3 === 0;
+      setBlockSafe(dim, x, baseY, z, edge || diag ? floorAccent : floorMain);
+      for (let dy = 1; dy <= clearH; dy++) setBlockSafe(dim, x, baseY + dy, z, "minecraft:air");
     }
     yield;
   }
-  for (const [dx, dz] of [[-radius, -radius], [radius, -radius], [-radius, radius], [radius, radius]]) {
-    for (let dy = 1; dy <= height; dy++) setBlockSafe(dim, cx + dx, baseY + dy, cz + dz, pillarId);
-  }
-  yield;
 }
 
 function fillLootChest(dim, loc, kind) {
@@ -54,18 +50,27 @@ function fillLootChest(dim, loc, kind) {
     ? [
       ["minecraft:golden_apple", 2],
       ["minecraft:iron_ingot", 6],
+      ["minecraft:amethyst_shard", 4],
       ["realm_modpack:ponche_invernal", 1],
-      ...(Math.random() < 0.35 ? [["realm_modpack:catalizador_jefe", 1]] : []),
+      ...(Math.random() < 0.4 ? [["realm_modpack:catalizador_jefe", 1]] : []),
     ]
-    : [
-      ["minecraft:cooked_beef", 6],
-      ["minecraft:iron_ingot", 5],
-      ["minecraft:diamond", Math.random() < 0.35 ? 2 : 1],
-      ["minecraft:torch", 16],
-      ...(Math.random() < 0.25 ? [["realm_modpack:caja_navidad", 1]] : []),
-      ...(Math.random() < 0.2 ? [["realm_modpack:pergamino_retorno", 1]] : []),
-    ];
-  for (const [id, count] of pool) cont.addItem(new ItemStack(id, count));
+    : kind === "frozen"
+      ? [
+        ["minecraft:cooked_beef", 6],
+        ["minecraft:packed_ice", 12],
+        ["realm_modpack:ponche_invernal", 2],
+        ["realm_modpack:caja_navidad", 1],
+        ...(Math.random() < 0.25 ? [["realm_modpack:pergamino_retorno", 1]] : []),
+      ]
+      : [
+        ["minecraft:cooked_beef", 6],
+        ["minecraft:iron_ingot", 5],
+        ["minecraft:diamond", Math.random() < 0.4 ? 2 : 1],
+        ["minecraft:arrow", 16],
+        ...(Math.random() < 0.25 ? [["realm_modpack:caja_navidad", 1]] : []),
+        ...(Math.random() < 0.22 ? [["realm_modpack:pergamino_retorno", 1]] : []),
+      ];
+  for (const [id, count] of pool) cont.addItem(createItemStack(id, count));
 }
 
 export function createWorldModule(ctx) {
@@ -79,23 +84,54 @@ export function createWorldModule(ctx) {
     world.setDynamicProperty(CELLS_KEY, JSON.stringify([...set].slice(-250)));
   }
 
-  function buildGuildShop(dim, x, y, z, title) {
+  // Mercado del Gremio (9x9) con toldo rayado, mostrador, yunque, heno, hoguera y faroles.
+  function buildGuildMarket(dim, x, y, z, title = "Mercado del Gremio") {
     system.runJob((function* () {
-      yield* buildFoundationAndPlatform(dim, x, y - 1, z, 3, "minecraft:stone_bricks", "minecraft:spruce_log", "minecraft:spruce_planks", 3);
-      setBlockSafe(dim, x, y + 3, z, "minecraft:lantern");
-      setBlockSafe(dim, x - 1, y, z + 2, "minecraft:barrel");
-      setBlockSafe(dim, x + 1, y, z + 2, "minecraft:crafting_table");
+      yield* prepareFoundation(dim, x, y - 1, z, 4, "minecraft:stone_bricks", "minecraft:mossy_stone_bricks", 6);
+      for (const [dx, dz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
+        for (let dy = 0; dy <= 3; dy++) setBlockSafe(dim, x + dx, y + dy, z + dz, "minecraft:spruce_log");
+        setBlockSafe(dim, x + dx, y + 4, z + dz, "minecraft:lantern");
+      }
+      // Toldo rayado rojo y blanco.
+      for (let dx = -3; dx <= 3; dx++) {
+        for (let dz = -3; dz <= 3; dz++) {
+          const ridge = Math.abs(dx) <= 1 ? 5 : 4;
+          setBlockSafe(dim, x + dx, y + ridge, z + dz, (dx + dz) % 2 === 0 ? "minecraft:red_wool" : "minecraft:white_wool");
+        }
+        yield;
+      }
+      // Mostrador, utilidades y hoguera social.
+      for (let dx = -2; dx <= 2; dx++) setBlockSafe(dim, x + dx, y, z - 2, "minecraft:spruce_planks");
+      setBlockSafe(dim, x - 2, y, z - 1, "minecraft:barrel");
+      setBlockSafe(dim, x + 2, y, z - 1, "minecraft:crafting_table");
+      setBlockSafe(dim, x - 3, y, z + 2, "minecraft:anvil");
+      setBlockSafe(dim, x + 3, y, z + 2, "minecraft:hay_block");
+      setBlockSafe(dim, x + 3, y + 1, z + 2, "minecraft:lantern");
+      setBlockSafe(dim, x, y, z + 3, "minecraft:campfire");
+      setBlockSafe(dim, x - 1, y, z + 3, "minecraft:spruce_stairs");
+      setBlockSafe(dim, x + 1, y, z + 3, "minecraft:spruce_stairs");
       yield;
-      ctx.economy.spawnMerchantAt(dim, { x: x + 0.5, y, z: z + 0.5 }, title);
+      ctx.economy.spawnMerchantAt(dim, { x: x + 0.5, y, z: z - 0.5 }, title);
     })());
   }
 
+  // Altar Antiguo (9x9) con pilares de obsidiana, amatista, mesa central y faroles de almas.
   function buildAltar(dim, x, y, z) {
     system.runJob((function* () {
-      yield* buildFoundationAndPlatform(dim, x, y - 1, z, 3, "minecraft:polished_deepslate", "minecraft:deepslate_brick_wall", null, 3);
+      yield* prepareFoundation(dim, x, y - 1, z, 4, "minecraft:polished_deepslate", "minecraft:deepslate_bricks", 6);
+      for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) {
+        setBlockSafe(dim, x + dx, y, z + dz, "minecraft:chiseled_deepslate");
+        setBlockSafe(dim, x + dx, y + 1, z + dz, "minecraft:obsidian");
+        setBlockSafe(dim, x + dx, y + 2, z + dz, "minecraft:obsidian");
+        setBlockSafe(dim, x + dx, y + 3, z + dz, "minecraft:soul_lantern");
+      }
+      setBlockSafe(dim, x - 1, y, z, "minecraft:amethyst_block");
+      setBlockSafe(dim, x + 1, y, z, "minecraft:amethyst_block");
+      setBlockSafe(dim, x, y, z - 1, "minecraft:crying_obsidian");
+      setBlockSafe(dim, x, y, z + 1, "minecraft:crying_obsidian");
       setBlockSafe(dim, x, y, z, "minecraft:crying_obsidian");
-      setBlockSafe(dim, x, y + 1, z, "minecraft:soul_lantern");
-      fillLootChest(dim, { x: x + 2, y, z }, "altar");
+      setBlockSafe(dim, x, y + 1, z, "minecraft:enchanting_table");
+      fillLootChest(dim, { x: x + 2, y, z + 2 }, "altar");
       yield;
       ctx.radar.setGlobalPin({
         id: `altar_${x}_${z}`,
@@ -109,18 +145,40 @@ export function createWorldModule(ctx) {
     })());
   }
 
-  function buildRuinOrShelter(dim, x, y, z, frozen) {
+  // Torre en Ruinas (7x7) de varios niveles con almenas rotas, barrotes y cofre superior.
+  function buildRuinedTower(dim, x, y, z) {
     system.runJob((function* () {
-      const floor = frozen ? "minecraft:packed_ice" : "minecraft:mossy_cobblestone";
-      const pillar = frozen ? "minecraft:calcite" : "minecraft:stone_bricks";
-      yield* buildFoundationAndPlatform(dim, x, y - 1, z, 2, floor, pillar, null, 3);
-      setBlockSafe(dim, x, y, z - 1, "minecraft:campfire");
-      fillLootChest(dim, { x: x + 1, y, z }, "ruin");
+      yield* prepareFoundation(dim, x, y - 1, z, 3, "minecraft:mossy_cobblestone", "minecraft:stone_bricks", 9);
+      for (let dy = 0; dy <= 5; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dz = -2; dz <= 2; dz++) {
+            const wall = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+            if (!wall) continue;
+            if (dy <= 1 && dx === 0 && dz === 2) continue;
+            if (dy === 5 && (dx + dz) % 2 === 0) continue;
+            const mat = (dx + dy + dz) % 4 === 0 ? "minecraft:cracked_stone_bricks" : "minecraft:stone_bricks";
+            setBlockSafe(dim, x + dx, y + dy, z + dz, dy === 2 && (dx === 0 || dz === 0) ? "minecraft:iron_bars" : mat);
+          }
+        }
+        yield;
+      }
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dz = -1; dz <= 1; dz++) {
+          if (dx === 1 && dz === 1) continue;
+          setBlockSafe(dim, x + dx, y + 3, z + dz, "minecraft:spruce_planks");
+        }
+      }
+      setBlockSafe(dim, x + 1, y, z + 1, "minecraft:ladder");
+      setBlockSafe(dim, x + 1, y + 1, z + 1, "minecraft:ladder");
+      setBlockSafe(dim, x + 1, y + 2, z + 1, "minecraft:ladder");
+      setBlockSafe(dim, x + 1, y + 3, z + 1, "minecraft:ladder");
+      setBlockSafe(dim, x, y, z + 3, "minecraft:campfire");
+      fillLootChest(dim, { x: x - 1, y: y + 4, z: z - 1 }, "ruin");
       yield;
       ctx.radar.setGlobalPin({
-        id: `ruin_${x}_${z}`,
+        id: `tower_${x}_${z}`,
         kind: "structure",
-        name: frozen ? "Refugio Helado" : "Ruina de Frontera",
+        name: "Torre en Ruinas",
         dim: dimKey(dim),
         x,
         y,
@@ -129,22 +187,62 @@ export function createWorldModule(ctx) {
     })());
   }
 
-  function ensureSpawnShop() {
-    if (world.getDynamicProperty(SPAWN_SHOP_KEY) === true) return;
-    const dim = world.getDimension(OVERWORLD);
-    const spawn = world.getDefaultSpawnLocation();
-    for (const [ox, oz] of [[12, 8], [-12, 8], [8, -12], [0, 14]]) {
-      const pos = findSafeSurface(dim, Math.floor(spawn.x) + ox, Math.floor(spawn.z) + oz);
-      if (!pos) continue;
-      world.setDynamicProperty(SPAWN_SHOP_KEY, true);
-      buildGuildShop(dim, Math.floor(pos.x), Math.floor(pos.y), Math.floor(pos.z), "Tienda Spawn");
-      return;
-    }
+  // Refugio Helado (7x7) con techo inclinado de abeto, calcita, hielo compacto y chimenea.
+  function buildFrozenOutpost(dim, x, y, z) {
+    system.runJob((function* () {
+      yield* prepareFoundation(dim, x, y - 1, z, 3, "minecraft:packed_ice", "minecraft:calcite", 7);
+      for (let dy = 0; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dz = -2; dz <= 2; dz++) {
+            const wall = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+            if (!wall) continue;
+            if (dy <= 1 && dx === 0 && dz === 2) continue;
+            const corner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+            setBlockSafe(dim, x + dx, y + dy, z + dz, corner ? "minecraft:spruce_log" : "minecraft:calcite");
+          }
+        }
+        yield;
+      }
+      for (let dx = -3; dx <= 3; dx++) {
+        for (let dz = -3; dz <= 3; dz++) {
+          const h = Math.abs(dx) <= 1 ? 4 : 3;
+          setBlockSafe(dim, x + dx, y + h, z + dz, "minecraft:spruce_planks");
+        }
+      }
+      setBlockSafe(dim, x - 2, y, z - 2, "minecraft:campfire");
+      setBlockSafe(dim, x, y + 3, z, "minecraft:lantern");
+      setBlockSafe(dim, x + 1, y, z - 1, "minecraft:barrel");
+      fillLootChest(dim, { x: x - 1, y, z + 1 }, "frozen");
+      yield;
+      ctx.radar.setGlobalPin({
+        id: `frozen_${x}_${z}`,
+        kind: "structure",
+        name: "Refugio Helado",
+        dim: dimKey(dim),
+        x,
+        y,
+        z,
+      });
+    })());
   }
 
-  // Genera estructuras deterministas al explorar nuevas regiones de 288x288 bloques.
+  function buildStructureNear(kind, player) {
+    const dim = player.dimension;
+    const tx = Math.floor(player.location.x + 8);
+    const tz = Math.floor(player.location.z + 8);
+    const pos = findSafeSurface(dim, tx, tz) ?? { x: tx, y: Math.floor(player.location.y), z: tz };
+    const bx = Math.floor(pos.x);
+    const by = Math.floor(pos.y);
+    const bz = Math.floor(pos.z);
+    if (kind === "market") buildGuildMarket(dim, bx, by, bz, "Mercado del Gremio");
+    else if (kind === "altar") buildAltar(dim, bx, by, bz);
+    else if (kind === "tower") buildRuinedTower(dim, bx, by, bz);
+    else buildFrozenOutpost(dim, bx, by, bz);
+    return { x: bx, y: by, z: bz };
+  }
+
+  // Genera estructuras deterministas al explorar regiones nuevas (nunca en el spawn).
   system.runInterval(() => {
-    ensureSpawnShop();
     const cells = getGeneratedCells();
     for (const player of world.getPlayers()) {
       if (!player.isValid || player.dimension.id !== OVERWORLD) continue;
@@ -154,10 +252,10 @@ export function createWorldModule(ctx) {
       if (cells.has(key)) continue;
 
       const h = cellHash(cx, cz);
-      const sx = cx * CELL_SIZE + 48 + (h % (CELL_SIZE - 96));
-      const sz = cz * CELL_SIZE + 48 + ((h >>> 8) % (CELL_SIZE - 96));
+      const sx = cx * CELL_SIZE + 40 + (h % (CELL_SIZE - 80));
+      const sz = cz * CELL_SIZE + 40 + ((h >>> 8) % (CELL_SIZE - 80));
       if (Math.hypot(sx - player.location.x, sz - player.location.z) > 84) continue;
-      if (isSpawnProtected({ x: sx, y: 64, z: sz }, 96)) {
+      if (isSpawnProtected({ x: sx, y: 64, z: sz }, 90)) {
         markCell(key);
         cells.add(key);
         continue;
@@ -171,13 +269,37 @@ export function createWorldModule(ctx) {
       const bx = Math.floor(pos.x);
       const by = Math.floor(pos.y);
       const bz = Math.floor(pos.z);
-      if (roll < 3) buildGuildShop(player.dimension, bx, by, bz, "Puesto Comercial");
+      if (roll < 3) buildGuildMarket(player.dimension, bx, by, bz, "Mercado del Gremio");
       else if (roll < 6) buildAltar(player.dimension, bx, by, bz);
-      else buildRuinOrShelter(player.dimension, bx, by, bz, roll >= 8);
+      else if (roll < 8) buildRuinedTower(player.dimension, bx, by, bz);
+      else buildFrozenOutpost(player.dimension, bx, by, bz);
+    }
+  }, 60);
+
+  // Pulso ligero de partículas ambientales cerca de altares y mercaderes.
+  system.runInterval(() => {
+    const dim = world.getDimension(OVERWORLD);
+    const pins = ctx.radar.getGlobalPins().filter((p) => p.dim === "overworld");
+    if (!pins.length) return;
+    for (const p of world.getPlayers()) {
+      if (!p.isValid || p.dimension.id !== OVERWORLD) continue;
+      for (const pin of pins) {
+        if (Math.hypot(pin.x - p.location.x, pin.z - p.location.z) > 24) continue;
+        try {
+          if (pin.kind === "shop") {
+            dim.spawnParticle("minecraft:villager_happy", { x: pin.x + 0.5, y: pin.y + 2.1, z: pin.z + 0.5 });
+          } else if (pin.name === "Altar Antiguo") {
+            dim.spawnParticle("minecraft:enchanting_table_particle", { x: pin.x + 0.5, y: pin.y + 1.8, z: pin.z + 0.5 });
+          }
+        } catch {
+          // Chunk descargado.
+        }
+      }
     }
   }, 60);
 
   return {
+    buildStructureNear,
     isNearAltar(location, dimName = "overworld", radius = 20) {
       return ctx.radar.getGlobalPins().some(
         (p) => p.dim === dimName && p.name === "Altar Antiguo" && Math.hypot(p.x - location.x, p.z - location.z) <= radius

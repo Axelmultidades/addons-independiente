@@ -1,6 +1,6 @@
-import { Player, system, world } from "@minecraft/server";
+import { Player, PlayerPermissionLevel, system, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { PHASE_NAMES } from "./config.js";
+import { DEV_MODE, PHASE_NAMES } from "./config.js";
 import { createSeasonCore } from "./core/season.js";
 import * as utils from "./core/utils.js";
 import { createArsenalModule } from "./modules/arsenal.js";
@@ -30,15 +30,19 @@ async function openDiaryMenu(player) {
   openDiaries.add(player.id);
   try {
     const phase = ctx.season.getPhase();
+    const isDev = DEV_MODE && player.playerPermissionLevel === PlayerPermissionLevel.Operator;
     const form = new ActionFormData()
       .title("Diario y Radar del Realm")
-      .body(`§7Día real: §f${ctx.season.getRealDay()} §8| §eFase ${phase} (${PHASE_NAMES[phase]})\n§7Monedas: §6${ctx.economy.getCoins(player)}`)
-      .button("§bRadar y Pines privados")
-      .button("§eEstado de Temporada y Controles");
+      .body(`§7Día real: §f${ctx.season.getRealDay()} §8| §eFase ${phase} (${PHASE_NAMES[phase]})\n§7Monedas: §6${ctx.economy.getCoins(player)}\n§7Progresión 100 % automática por días reales.`)
+      .button("§1§lRadar y Pines Privados", "textures/items/compass_item")
+      .button("§0§lEstado de Temporada", "textures/items/clock_item");
+    if (isDev) form.button("§5§l[DEV] Centro de Pruebas QA", "textures/items/catalizador_jefe");
+
     const res = await form.show(player);
     if (!utils.canApplyForm(player, res)) return;
     if (res.selection === 0) await ctx.radar.openRadarMenu(player);
     else if (res.selection === 1) await ctx.season.openStatusMenu(player, ctx);
+    else if (isDev && res.selection === 2) await ctx.season.openDevMenu(player, ctx);
   } catch (error) {
     console.warn(`[RealmModpack] ${String(error)}`);
   } finally {

@@ -3,9 +3,9 @@
   "minecraft:client_biome": {
     "description": { "identifier": "realm_modpack:bosque_invernal" },
     "components": {
-      "minecraft:sky_color": { "sky_color": "#89B6E0" },
+      "minecraft:sky_color": { "sky_color": "#7EB6ED" },
       "minecraft:fog_appearance": { "fog_identifier": "realm_modpack:fog_invernal" },
-      "minecraft:water_appearance": { "surface_color": "#26557A" }
+      "minecraft:water_appearance": { "surface_color": "#1E5885", "transparent_color": "#10324D" }
     }
   }
 }

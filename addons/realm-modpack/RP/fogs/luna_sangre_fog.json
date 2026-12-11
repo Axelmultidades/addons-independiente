@@ -4,15 +4,15 @@
     "description": { "identifier": "realm_modpack:fog_luna_sangre" },
     "distance": {
       "air": {
-        "fog_start": 0.12,
-        "fog_end": 0.65,
-        "fog_color": "#5C1018",
+        "fog_start": 0.08,
+        "fog_end": 0.55,
+        "fog_color": "#6E0B16",
         "render_distance_type": "render"
       },
       "weather": {
-        "fog_start": 0.08,
-        "fog_end": 0.5,
-        "fog_color": "#440B10",
+        "fog_start": 0.05,
+        "fog_end": 0.42,
+        "fog_color": "#4C060D",
         "render_distance_type": "render"
       }
     }

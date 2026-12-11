@@ -6,7 +6,7 @@
     "anchor_from": "top_middle",
     "anchor_to": "top_middle",
     "offset": [0, 4],
-    "size": ["100%c + 12px", "100%c + 6px"],
+    "size": [310, 30],
     "$update_string": "RMP_HUD:",
     "controls": [
       {
@@ -36,9 +36,11 @@
       {
         "radar_bg": {
           "type": "image",
-          "texture": "textures/ui/Black",
-          "alpha": 0.48,
+          "texture": "textures/ui/hud_tip_text_background",
+          "alpha": 0.78,
           "size": ["100%", "100%"],
+          "anchor_from": "center",
+          "anchor_to": "center",
           "layer": 1,
           "bindings": [
             {
@@ -56,7 +58,11 @@
           "text": "#text",
           "shadow": true,
           "text_alignment": "center",
-          "font_scale_factor": 0.85,
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "offset": [0, 0],
+          "size": [300, 26],
+          "font_scale_factor": 0.80,
           "layer": 2,
           "bindings": [
             {

@@ -1,41 +1,37 @@
-# Informe · Implementación Unificada: `realm-modpack` (Fases 0–4)
+# Informe · Implementación Unificada y Renovación Visual: `realm-modpack`
 
 - **Fecha:** 2026-12-10
 - **Versión objetivo:** Minecraft Bedrock `26.70` (*The Deep Freeze*), `min_engine_version: [1, 21, 110]`, `@minecraft/server` `2.0.0`, `@minecraft/server-ui` `2.0.0`
 - **Addon entregado:** `addons/realm-modpack/` → `dist/realm-modpack.mcaddon` (Producción) y `dist-dev/realm-modpack-dev.mcaddon` (pruebas locales)
 
-## Arquitectura implementada
+## Cambios clave implementados
 
-Todo el modpack se consolidó en **un único addon modular (`1 BP + 1 RP`)** con un orquestador central en [main.js](../../addons/realm-modpack/BP/scripts/main.js) para importar el modpack entero en un solo paso en Bedrock y Realms sin conflictos de orden ni serialización entre packs.
+1. **Radar HUD centrado + Mapa Táctico 2D + Alto contraste (`RP/ui/hud_screen.json`, `BP/scripts/modules/radar.js`):**
+   - Corregido el recorte en esquina superior izquierda mediante tamaño explícito (`[310, 30]`), fondo `hud_tip_text_background` y 2 líneas centradas (Brújula + Pin fijado en línea 1; XYZ, Fase real y Monedas en línea 2).
+   - Añadido **Mapa Táctico de Pines (2D)** (`11x11` autoescalado) dentro del menú del radar y contraste oscuro legible en todos los botones con iconos reales.
 
-### Tooling (Fase 0)
-- [tools/addon.py](../../tools/addon.py): soporte `build <slug> --dev` (inyecta `DEV_MODE = true` solo dentro de `dist-dev/<slug>-dev.mcaddon`), normalización de finales de línea LF dentro de `.mcpack`, validación automática de `DEV_MODE = true`, sintaxis JS con `node --check`, texturas en `item_texture.json` y `loot_tables` de entidades.
-- [.gitattributes](../../.gitattributes) y [.gitignore](../../.gitignore): finales de línea LF y exclusión de `dist-dev/`.
+2. **Ambiente, Mercader y Texturas (`RP/textures/`, `RP/fogs/`, `RP/client_biomes/`, `RP/entity/mercader.entity.json`):**
+   - Renovadas las 14 texturas de ítems `16x16` y 3 texturas de entidades (`tumba`, `piedra_enlace`, `frostbite_alfa`) con contornos y sombreado pixel-art diferenciado.
+   - `mercader` usa `textures/entity/wandering_trader` para lucir túnica azul/dorada propia; nieblas de *Bosque Invernal*, *Páramo Cenizo* y *Luna de Sangre* más densas e inmersivas.
 
-### Módulos internos (`addons/realm-modpack/BP/scripts/`)
-- `config.js`: constantes globales, `DEV_MODE = false`, lista blanca opcional `ALLOWED_OWNERS`, fases por días reales (`[0, 3, 7, 14]`), catálogo de tienda por fase, contratos diarios y tabla de jefes/probabilidades.
-- `core/utils.js`: `findSafeSurface` (desciende por hojas/nieve hasta suelo sólido seguro), utilidades de inventario y formularios.
-- `core/season.js`: reloj automático por días reales (`UTC-4` corte 18:00), sincronización en scoreboards `srv_season`/`srv_flags`, panel de estado solo lectura, menú de emergencias con doble candado (`Operator` + dueño) y auditoría pública en chat, más menú **Modo Dev** compilado solo con `--dev`.
-- `modules/radar.js` + `RP/ui/hud_screen.json`: radar/brújula permanente en la parte superior sin escaneo de bloques (0 lag, con diff-cache para evitar paquetes redundantes), pines fijos globales y pines privados por jugador (`player.setDynamicProperty`), con alternativa ActionBar u ocultar HUD.
-- `modules/economy.js`: cancela comercio con `villager_v2`/`villager`/`wandering_trader`, gestiona `srv_coins`, contratos diarios, transferencias entre jugadores y Tiendas NPC (`realm_modpack:mercader`) con stock bloqueado por fase real.
-- `modules/world.js` + `BP/biomes/` + `RP/client_biomes/` + `RP/fogs/`: 2 sub-biomas de superficie (*Bosque Invernal* y *Páramo Cenizo*) + generación escalonada vía `system.runJob` de Tienda Spawn, Puestos Comerciales, Ruinas, Refugios Helados y Altares de Invocación con registro automático en el radar.
-- `modules/survival.js`: oleadas nocturnas compatibles con nieve y bosques, efectos/élites (incluyendo `minecraft:frostbite`), Tumbas Seguras con transferencia atómica + respaldo y pin privado en radar, Sueño Cooperativo (40 %) y fogatas curativas.
-- `modules/bosses.js`: *Luna de Sangre* con niebla dinámica (`fog_luna_sangre`) y `EntityEquippableComponent`, *Trineo Caído*, recuperación de jefes tras reinicio (`entityLoad`) y 4 jefes sin destrucción de bloques (*Frostbite Alfa*, *Wither de Ceniza*, *Warden del Abismo* y *Dragones Errantes* en 3 variantes) con HP escalado por fase y jugadores cercanos, reparto de monedas a combatientes y drops justos (~5 % Míticos).
-- `modules/arsenal.js`: Custom Components V2 para 7 armas/reliquias TOP no crafteables (*Hoja del Cazador*, *Escudo de Choque*, *Arco de Escarcha*, *Amuleto de Vitalidad*, *Espada Matadragones*, *Hoja Marchita*, *Maza Sónica*) + *Caja Festiva* y *Ponche Invernal*.
-- `modules/waystones.js`: *Piedra de Enlace* y *Pergamino de Retorno* (no crafteables) con canalización de 3 s cancelable por movimiento/daño y sincronización con el radar.
-- `modules/sled.js`: evolución de `trineo` reutilizando `trineo.geo.json` y texturas originales, corrigiendo reposo de las 4 patas (`leg0`–`leg3`), priorizando lobos de pie e inmunidad contra robo/daño por terceros.
+3. **Estructuras Vivas sin Tienda en Spawn (`BP/scripts/modules/world.js`):**
+   - Eliminada la tienda automática del spawn mundial (`ensureSpawnShop` removido); las estructuras aparecen al explorar (> 90 bloques del spawn) con `system.runJob` y partículas ambientales ligeras:
+     - *Mercado del Gremio* (toldo rayado rojo/blanco, mostrador, yunque, hoguera, faroles, heno y Mercader).
+     - *Altar Antiguo* (obsidiana, amatista, faroles de almas, mesa de encantamientos y cofre).
+     - *Torre en Ruinas* (varios pisos con escaleras, barrotes, almenas rotas y cofre superior).
+     - *Refugio Helado* (calcita, hielo compacto, techo inclinado de abeto, chimenea y botín invernal).
+
+4. **Tienda RPG Visual, Lore y Poderes con Caos Controlado (`BP/scripts/config.js`, `economy.js`, `arsenal.js`, `bosses.js`):**
+   - Tienda por categorías con iconos (`Arsenal y Reliquias`, `Viaje y Catalizadores`, `Provisiones y Navidad`), ficha de detalle con lore completo antes de comprar, barras visuales en contratos y sonidos de confirmación.
+   - Todas las armas custom reciben `lore` automático vía `createItemStack`, partículas, sonidos y habilidades activas (rayo glacial, embestida, onda de choque, tormenta de rayos, pulso marchito con robo de vida, explosión sónica).
+   - Jefes con fase de furia (< 50 % HP), sonidos característicos y destrucción controlada únicamente en Fase 2+ y > 150 bloques del spawn (protegiendo el Día 1 y el spawn mundial).
+
+5. **Centro de Pruebas QA Intuitivo (`BP/scripts/core/season.js`, `BP/scripts/main.js`):**
+   - Botón directo `[DEV] Centro de Pruebas QA` en el Diario (compilado únicamente con `--dev`) con 5 menús de 1 clic: *Tiempo y Fases Reales*, *Economía y Tienda QA*, *Jefes y Eventos*, *Kits de Arsenal y Objetos* (incluyendo lobo domesticado con `minecraft:tameable`) y *Construir Estructuras Aquí*.
 
 ## Pruebas realizadas
 
-- [x] `python tools/addon.py check` — Verificados los 6 addons sin errores de JSON, manifiesto, UUIDs, texturas, loot tables ni sintaxis JS (`node --check`).
-- [x] `python tools/addon.py build realm-modpack` — Generado `dist/realm-modpack.mcaddon` (40 archivos BP, 41 archivos RP, confirmado `export const DEV_MODE = false;`).
-- [x] `python tools/addon.py build realm-modpack --dev` — Generado `dist-dev/realm-modpack-dev.mcaddon` (confirmado `export const DEV_MODE = true;` sin tocar el código fuente).
-- [ ] Prueba manual dentro de Minecraft Bedrock `26.70` (mundo nuevo local con `dist-dev/realm-modpack-dev.mcaddon` y prueba final de Producción con `dist/realm-modpack.mcaddon`).
-
-## Pasos recomendados para tu prueba rápida en Bedrock `26.70`
-
-1. Importa `dist-dev/realm-modpack-dev.mcaddon` en un mundo nuevo con trucos/Operator activado para probar todo el modpack en minutos:
-   - Al entrar recibirás el **Diario y Radar del Realm** y se colocará la **Tienda Spawn** cerca del punto de aparición (marcada en el Radar superior).
-   - Abre el Diario → **Estado de Temporada y Controles** → **Herramientas Dev** para simular días (`0 → 3 → 7 → 14`), verificar el desbloqueo progresivo de la Tienda NPC, invocar los 4 jefes y lanzar *Luna de Sangre* / *Trineo Caído*.
-   - Comprueba que los aldeanos vanilla bloquean el comercio, que tus pines privados funcionan y que al morir en supervivencia se crea la tumba con pin en el radar.
-2. Para el Realm definitivo, sube únicamente **`dist/realm-modpack.mcaddon`** (donde el Modo Dev no existe y todo escala automáticamente por días reales).
+- [x] `python tools/addon.py check` — Todos los addons validados (JSON, manifiestos, UUIDs, texturas en `item_texture.json`, `loot_tables`, `DEV_MODE` y sintaxis JS con `node --check`).
+- [x] `python tools/addon.py build realm-modpack` — Generado `dist/realm-modpack.mcaddon` (40 archivos BP, 41 RP; verificado `export const DEV_MODE = false;`).
+- [x] `python tools/addon.py build realm-modpack --dev` — Generado `dist-dev/realm-modpack-dev.mcaddon` (40 archivos BP, 41 RP; verificado `export const DEV_MODE = true;`).
+- [ ] Prueba visual dentro de Minecraft Bedrock `26.70` con `dist-dev/realm-modpack-dev.mcaddon`.

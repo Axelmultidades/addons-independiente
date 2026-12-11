@@ -4,15 +4,15 @@
     "description": { "identifier": "realm_modpack:fog_cenizo" },
     "distance": {
       "air": {
-        "fog_start": 0.4,
-        "fog_end": 0.95,
-        "fog_color": "#6E6A66",
+        "fog_start": 0.2,
+        "fog_end": 0.82,
+        "fog_color": "#5C5250",
         "render_distance_type": "render"
       },
       "weather": {
-        "fog_start": 0.15,
-        "fog_end": 0.7,
-        "fog_color": "#4E4B48",
+        "fog_start": 0.08,
+        "fog_end": 0.58,
+        "fog_color": "#3F3534",
         "render_distance_type": "render"
       }
     }

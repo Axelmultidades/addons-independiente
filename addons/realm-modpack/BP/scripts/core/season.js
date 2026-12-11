@@ -1,7 +1,7 @@
 import { PlayerPermissionLevel, system, world } from "@minecraft/server";
-import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { ActionFormData } from "@minecraft/server-ui";
 import { ALLOWED_OWNERS, DAY_MS, DAY_RESET_OFFSET_MS, DEV_MODE, PHASE_DAYS, PHASE_NAMES } from "../config.js";
-import { canApplyForm, safeJson } from "./utils.js";
+import { canApplyForm, giveOrDrop, safeJson } from "./utils.js";
 
 const SEASON_OBJ = "srv_season";
 const FLAGS_OBJ = "srv_flags";
@@ -96,20 +96,16 @@ export function createSeasonCore() {
       `§7Monedas propias: §6${ctx.economy.getCoins(player)}`,
       `§7Temporada sellada: §f${isLocked() ? "Sí" : "No"}`,
       `§7Módulos pausados: §f${paused.length ? paused.join(", ") : "Ninguno"}`,
-      DEV_MODE ? "§c[MODO DEV ACTIVO · SOLO PRUEBAS LOCALES]" : "§a[Modo Producción Automático]",
+      DEV_MODE ? "§c[MODO DEV ACTIVO · PRUEBAS LOCALES]" : "§a[Modo Producción Automático]",
     ].join("\n");
 
-    const form = new ActionFormData().title("Estado del Realm").body(body).button("Cerrar");
+    const form = new ActionFormData().title("Estado de Temporada").body(body).button("§0§lCerrar");
     const canAdmin = isAuthorizedOwner(player, false);
-    if (canAdmin) form.button("§cEmergencias (Dueños)");
-    if (DEV_MODE && player.playerPermissionLevel === PlayerPermissionLevel.Operator) form.button("§dHerramientas Dev");
+    if (canAdmin) form.button("§4§lEmergencias (Dueños)", "textures/items/catalizador_jefe");
 
     const res = await form.show(player);
     if (!canApplyForm(player, res)) return;
     if (canAdmin && res.selection === 1) await openEmergencyMenu(player, ctx);
-    else if (DEV_MODE && ((canAdmin && res.selection === 2) || (!canAdmin && res.selection === 1))) {
-      await openDevMenu(player, ctx);
-    }
   }
 
   async function openEmergencyMenu(player, ctx) {
@@ -121,10 +117,10 @@ export function createSeasonCore() {
       .title("Emergencias (Auditado)")
       .body("Toda acción se anuncia públicamente en el chat global.");
     for (const [key, label] of PAUSABLE) {
-      form.button(`${isPaused(key) ? "§aReanudar" : "§ePausar"}: ${label}`);
+      form.button(`${isPaused(key) ? "§2§lReanudar" : "§4§lPausar"}: ${label}`);
     }
-    form.button("§cLimpiar jefe atascado");
-    if (!isLocked()) form.button("§6Sellar temporada");
+    form.button("§4§lLimpiar Jefe Atascado");
+    if (!isLocked()) form.button("§0§lSellar Temporada");
 
     const res = await form.show(player);
     if (!canApplyForm(player, res) || res.selection === undefined) return;
@@ -151,49 +147,155 @@ export function createSeasonCore() {
   async function openDevMenu(player, ctx) {
     if (!DEV_MODE || player.playerPermissionLevel !== PlayerPermissionLevel.Operator) return;
     const form = new ActionFormData()
-      .title("§dModo Dev (Local)")
-      .body(`Día real simulado: ${getRealDay()} · Fase ${getPhase()}`)
-      .button("Ajustar día simulado")
-      .button("Invocar jefe de prueba")
-      .button("Lanzar evento (Luna / Trineo)")
-      .button("Colocar Mercader NPC aquí")
-      .button("Dar +500 monedas y catalizador");
+      .title("Centro de Pruebas QA")
+      .body(`§7Día simulado: §f${getRealDay()} §8| §eFase ${getPhase()} (${PHASE_NAMES[getPhase()]})\n§7Monedas: §6${ctx.economy.getCoins(player)}\n§7Pruebas de 1 clic sin esperar días reales.`)
+      .button("§1§lTiempo y Fases Reales", "textures/items/clock_item")
+      .button("§2§lEconomía y Tienda QA", "textures/items/emerald")
+      .button("§4§lJefes y Eventos", "textures/items/catalizador_jefe")
+      .button("§5§lKits de Arsenal y Objetos", "textures/items/espada_matadragones")
+      .button("§0§lConstruir Estructuras Aquí", "textures/items/piedra_enlace");
+
     const res = await form.show(player);
     if (!canApplyForm(player, res)) return;
+    if (res.selection === 0) await devTimeMenu(player);
+    else if (res.selection === 1) await devEconomyMenu(player, ctx);
+    else if (res.selection === 2) await devEventsMenu(player, ctx);
+    else if (res.selection === 3) await devKitsMenu(player);
+    else if (res.selection === 4) await devStructuresMenu(player, ctx);
+  }
 
-    if (res.selection === 0) {
-      const m = await new ModalFormData()
-        .title("Simular día real")
-        .slider("Desfase de días reales", 0, 30, {
-          defaultValue: Number(world.getDynamicProperty("rmp_dev_offset") ?? 0),
-          valueStep: 1,
-        })
-        .submitButton("Aplicar")
-        .show(player);
-      if (!canApplyForm(player, m)) return;
-      world.setDynamicProperty("rmp_dev_offset", Number(m.formValues?.[0] ?? 0));
+  async function devTimeMenu(player) {
+    const form = new ActionFormData()
+      .title("QA · Tiempo y Fases")
+      .body(`Día actual: ${getRealDay()} (Fase ${getPhase()})`)
+      .button("§0§lFase 0 · Arranque (Día 0)")
+      .button("§1§lFase 1 · Frontera (Día 3)")
+      .button("§5§lFase 2 · Asedio (Día 7)")
+      .button("§4§lFase 3 · Abismo y Cielos (Día 14)")
+      .button("§0Poner Medianoche")
+      .button("§0Poner Mediodía");
+    const res = await form.show(player);
+    if (!canApplyForm(player, res) || res.selection === undefined) return;
+    if (res.selection <= 3) {
+      const targetDays = [0, 3, 7, 14][res.selection];
+      const baseElapsed = rawDay() - Number(world.getDynamicProperty("rmp_start_day") ?? rawDay());
+      world.setDynamicProperty("rmp_dev_offset", targetDays - baseElapsed);
       syncScoreboards();
-      player.sendMessage(`§d[Dev] Día actual: ${getRealDay()} (Fase ${getPhase()}).`);
-    } else if (res.selection === 1) {
-      await ctx.bosses.openDevSpawnMenu(player);
-    } else if (res.selection === 2) {
-      const ev = await new ActionFormData()
-        .title("Lanzar evento")
-        .button("Luna de Sangre ahora")
-        .button("Trineo Caído cercano")
-        .show(player);
-      if (!canApplyForm(player, ev)) return;
-      if (ev.selection === 0) ctx.bosses.triggerBloodMoon(true);
-      if (ev.selection === 1) ctx.bosses.spawnSupplyDropNear(player);
-    } else if (res.selection === 3) {
-      ctx.economy.spawnMerchantAt(player.dimension, player.location, "Tienda Dev");
-      player.sendMessage("§d[Dev] Mercader NPC colocado y marcado en el radar.");
+      player.sendMessage(`§d[QA] Día simulado: ${getRealDay()} (Fase ${getPhase()} · ${PHASE_NAMES[getPhase()]}).`);
     } else if (res.selection === 4) {
-      ctx.economy.grantCoins(player, 500, "Dev");
-      ctx.utils.giveOrDrop(player, "realm_modpack:catalizador_jefe", 2);
-      ctx.utils.giveOrDrop(player, "realm_modpack:piedra_enlace", 2);
-      ctx.utils.giveOrDrop(player, "realm_modpack:pergamino_retorno", 2);
+      world.setTimeOfDay(18000);
+      player.sendMessage("§d[QA] Hora puesta a medianoche.");
+    } else if (res.selection === 5) {
+      world.setTimeOfDay(6000);
+      player.sendMessage("§d[QA] Hora puesta a mediodía.");
     }
+  }
+
+  async function devEconomyMenu(player, ctx) {
+    const form = new ActionFormData()
+      .title("QA · Economía y Tienda")
+      .body(`Saldo actual: ${ctx.economy.getCoins(player)} Monedas`)
+      .button("§2§l+100 Monedas", "textures/items/emerald")
+      .button("§2§l+1000 Monedas", "textures/items/emerald")
+      .button("§4§lResetear Saldo a 0", "textures/items/paper")
+      .button("§1§lAbrir Tienda RPG Aquí", "textures/items/diario_servidor")
+      .button("§5§lCompletar Contratos del Día", "textures/items/pergamino_retorno")
+      .button("§0Invocar Aldeano Vanilla (probar bloqueo)")
+      .button("§0Colocar Mercader NPC Aquí");
+    const res = await form.show(player);
+    if (!canApplyForm(player, res) || res.selection === undefined) return;
+    if (res.selection === 0) ctx.economy.grantCoins(player, 100, "QA");
+    else if (res.selection === 1) ctx.economy.grantCoins(player, 1000, "QA");
+    else if (res.selection === 2) {
+      ctx.economy.resetCoins(player);
+      player.sendMessage("§d[QA] Saldo reiniciado a 0 monedas.");
+    } else if (res.selection === 3) await ctx.economy.openShopMenu(player);
+    else if (res.selection === 4) {
+      ctx.economy.completeAllContracts(player);
+      player.sendMessage("§d[QA] Contratos diarios listos para reclamar en la Tienda.");
+    } else if (res.selection === 5) {
+      player.dimension.spawnEntity("minecraft:villager_v2", { x: player.location.x + 2, y: player.location.y, z: player.location.z + 2 });
+      player.sendMessage("§d[QA] Aldeano invocado: intenta interactuar para comprobar el bloqueo.");
+    } else if (res.selection === 6) {
+      ctx.economy.spawnMerchantAt(player.dimension, { x: player.location.x + 2, y: player.location.y, z: player.location.z + 2 }, "Mercado QA");
+      player.sendMessage("§d[QA] Mercader NPC colocado y marcado en el radar.");
+    }
+  }
+
+  async function devEventsMenu(player, ctx) {
+    const form = new ActionFormData()
+      .title("QA · Jefes y Eventos")
+      .button("§4§lInvocar Jefe de Prueba", "textures/items/catalizador_jefe")
+      .button("§4§lActivar Luna de Sangre", "textures/items/catalizador_jefe")
+      .button("§0Terminar Luna de Sangre")
+      .button("§5§lLanzar Trineo Caído Aquí", "textures/items/caja_navidad")
+      .button("§1§lLanzar Oleada Nocturna Aquí")
+      .button("§0Limpiar Jefes Activos");
+    const res = await form.show(player);
+    if (!canApplyForm(player, res) || res.selection === undefined) return;
+    if (res.selection === 0) await ctx.bosses.openDevSpawnMenu(player);
+    else if (res.selection === 1) ctx.bosses.triggerBloodMoon(true);
+    else if (res.selection === 2) ctx.bosses.endBloodMoon();
+    else if (res.selection === 3) ctx.bosses.spawnSupplyDropNear(player);
+    else if (res.selection === 4) {
+      const count = ctx.survival.spawnWaveForDev(player);
+      player.sendMessage(`§d[QA] Mobs de oleada generados: ${count}.`);
+    } else if (res.selection === 5) {
+      const n = ctx.bosses.clearActiveBosses();
+      player.sendMessage(`§d[QA] Jefes limpiados: ${n}.`);
+    }
+  }
+
+  async function devKitsMenu(player) {
+    const form = new ActionFormData()
+      .title("QA · Kits de Prueba")
+      .button("§1§lKit Raro (Hoja Cazador + Escudo)", "textures/items/hoja_cazador")
+      .button("§5§lKit Épico (Arco Escarcha + Amuleto)", "textures/items/arco_escarcha")
+      .button("§4§lKit Mítico (Matadragones + Marchita + Maza)", "textures/items/espada_matadragones")
+      .button("§0§lKit Viaje y Jefes (Piedras + Pergaminos + Catalizador)", "textures/items/piedra_enlace")
+      .button("§2§lKit Navidad + Trineo + Lobo Domesticado", "textures/items/trineo");
+    const res = await form.show(player);
+    if (!canApplyForm(player, res) || res.selection === undefined) return;
+    if (res.selection === 0) {
+      giveOrDrop(player, "realm_modpack:hoja_cazador", 1);
+      giveOrDrop(player, "realm_modpack:escudo_choque", 1);
+    } else if (res.selection === 1) {
+      giveOrDrop(player, "realm_modpack:arco_escarcha", 1);
+      giveOrDrop(player, "realm_modpack:amuleto_vitalidad", 1);
+      giveOrDrop(player, "minecraft:arrow", 64);
+    } else if (res.selection === 2) {
+      giveOrDrop(player, "realm_modpack:espada_matadragones", 1);
+      giveOrDrop(player, "realm_modpack:hoja_marchita", 1);
+      giveOrDrop(player, "realm_modpack:maza_sonica", 1);
+    } else if (res.selection === 3) {
+      giveOrDrop(player, "realm_modpack:piedra_enlace", 2);
+      giveOrDrop(player, "realm_modpack:pergamino_retorno", 4);
+      giveOrDrop(player, "realm_modpack:catalizador_jefe", 3);
+    } else if (res.selection === 4) {
+      giveOrDrop(player, "realm_modpack:trineo", 1);
+      giveOrDrop(player, "realm_modpack:caja_navidad", 2);
+      giveOrDrop(player, "realm_modpack:ponche_invernal", 3);
+      const wolf = player.dimension.spawnEntity("minecraft:wolf", { x: player.location.x + 2, y: player.location.y, z: player.location.z + 2 });
+      wolf.getComponent("minecraft:tameable")?.tame(player);
+      player.sendMessage("§d[QA] Lobo domesticado y Trineo listos para probar.");
+      return;
+    }
+    player.sendMessage("§d[QA] Kit entregado con descripción y poderes.");
+  }
+
+  async function devStructuresMenu(player, ctx) {
+    const form = new ActionFormData()
+      .title("QA · Construir Estructuras")
+      .body("Construye cualquier estructura a 8 bloques de tu posición para inspeccionarla.")
+      .button("§2§lMercado del Gremio (con NPC)", "textures/items/emerald")
+      .button("§5§lAltar Antiguo", "textures/items/catalizador_jefe")
+      .button("§0§lTorre en Ruinas", "textures/items/hoja_cazador")
+      .button("§1§lRefugio Helado", "textures/items/ponche_invernal");
+    const res = await form.show(player);
+    if (!canApplyForm(player, res) || res.selection === undefined) return;
+    const kinds = ["market", "altar", "tower", "frozen"];
+    const pos = ctx.worldGen.buildStructureNear(kinds[res.selection], player);
+    player.sendMessage(`§d[QA] Construyendo estructura en (${pos.x}, ${pos.y}, ${pos.z}).`);
   }
 
   system.runInterval(syncScoreboards, 200);
@@ -208,5 +310,6 @@ export function createSeasonCore() {
     isAuthorizedOwner,
     syncScoreboards,
     openStatusMenu,
+    openDevMenu,
   };
 }

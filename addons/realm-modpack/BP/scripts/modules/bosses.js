@@ -10,7 +10,16 @@ import {
 } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { BOSS_DEFS, SPAWN_PROTECT_RADIUS } from "../config.js";
-import { canApplyForm, consumeMainhand, dimKey, dist2D, findSafeSurface, giveOrDrop, isSpawnProtected } from "../core/utils.js";
+import {
+  canApplyForm,
+  consumeMainhand,
+  createItemStack,
+  dimKey,
+  dist2D,
+  findSafeSurface,
+  giveOrDrop,
+  isSpawnProtected,
+} from "../core/utils.js";
 
 const OVERWORLD = "minecraft:overworld";
 const HAND_WEAPONS = ["minecraft:stone_sword", "minecraft:stone_axe", "minecraft:iron_sword", "minecraft:stone_pickaxe"];
@@ -21,8 +30,16 @@ const ARMOR_SET = [
   [EquipmentSlot.Feet, "minecraft:iron_boots"],
 ];
 
+function dimSound(dim, id, loc, opts = {}) {
+  try {
+    dim.playSound(id, loc, opts);
+  } catch {
+    // Sonido opcional.
+  }
+}
+
 export function createBossesModule(ctx) {
-  const activeBosses = new Map(); // id -> { entity, defKey, variant, pinId, contributors: Set, lastActionTick, spawnedTick }
+  const activeBosses = new Map();
   let bloodMoonActive = false;
   let lastBloodMoonDay = -1;
   let lastSupplyTick = -12000;
@@ -63,7 +80,7 @@ export function createBossesModule(ctx) {
     const dim = player.dimension;
     if (dim.id !== OVERWORLD) return false;
     const angle = Math.random() * Math.PI * 2;
-    const r = 70 + Math.random() * 60;
+    const r = 65 + Math.random() * 55;
     const x = Math.floor(player.location.x + Math.cos(angle) * r);
     const z = Math.floor(player.location.z + Math.sin(angle) * r);
     const pos = findSafeSurface(dim, x, z);
@@ -76,12 +93,12 @@ export function createBossesModule(ctx) {
     const cont = dim.getBlock({ x: bx, y: by, z: bz })?.getComponent("minecraft:inventory")?.container;
     if (cont) {
       const phase = ctx.season.getPhase();
-      cont.addItem(new ItemStack("minecraft:golden_apple", 2));
-      cont.addItem(new ItemStack("minecraft:diamond", 2 + phase));
-      cont.addItem(new ItemStack("realm_modpack:caja_navidad", 1));
-      if (phase >= 1 && Math.random() < 0.45) cont.addItem(new ItemStack("realm_modpack:catalizador_jefe", 1));
-      if (phase >= 2 && Math.random() < 0.35) cont.addItem(new ItemStack("realm_modpack:pergamino_retorno", 1));
-      if (phase >= 2 && Math.random() < 0.15) cont.addItem(new ItemStack("realm_modpack:arco_escarcha", 1));
+      cont.addItem(createItemStack("minecraft:golden_apple", 2));
+      cont.addItem(createItemStack("minecraft:diamond", 2 + phase));
+      cont.addItem(createItemStack("realm_modpack:caja_navidad", 1));
+      if (phase >= 1 && Math.random() < 0.45) cont.addItem(createItemStack("realm_modpack:catalizador_jefe", 1));
+      if (phase >= 2 && Math.random() < 0.35) cont.addItem(createItemStack("realm_modpack:pergamino_retorno", 1));
+      if (phase >= 2 && Math.random() < 0.15) cont.addItem(createItemStack("realm_modpack:arco_escarcha", 1));
     }
     for (let i = 0; i < 3; i++) {
       try {
@@ -123,7 +140,6 @@ export function createBossesModule(ctx) {
     boss.setDynamicProperty("boss_def", defKey);
     if (variant) boss.setDynamicProperty("boss_variant", variant.key);
 
-    // Escala HP según fase real y jugadores en 48 bloques sin dañar no-muertos.
     const nearbyPlayers = dimension.getPlayers({ location: spawnLoc, maxDistance: 48 }).length;
     const phase = ctx.season.getPhase();
     const extraHp = (variant?.hpBonus ?? 0) + phase * 30 + Math.max(0, nearbyPlayers - 1) * Math.round(def.baseHp * 0.25);
@@ -134,6 +150,15 @@ export function createBossesModule(ctx) {
         if (boss.isValid) boss.getComponent("minecraft:health")?.resetToMaxValue();
       });
     }
+
+    const soundId = defKey === "dragon_errante"
+      ? "mob.enderdragon.growl"
+      : defKey === "wither_ceniza"
+        ? "mob.wither.spawn"
+        : defKey === "warden_abismo"
+          ? "mob.warden.roar"
+          : "mob.zombie.remedy";
+    dimSound(dimension, soundId, spawnLoc, { volume: 1.2 });
 
     const pinId = `boss_${boss.id}`;
     ctx.radar.setGlobalPin({
@@ -152,6 +177,7 @@ export function createBossesModule(ctx) {
       variant,
       pinId,
       contributors: new Set(),
+      enraged: false,
       lastActionTick: system.currentTick,
       spawnedTick: system.currentTick,
     });
@@ -186,14 +212,13 @@ export function createBossesModule(ctx) {
       ctx.economy.recordContractProgress(p, "boss", 1);
     }
 
-    // Botín competitivo justo (probabilidades transparentes; 1 en 20 para Míticos).
     let specialMsg = "";
     for (const drop of def.drops) {
       if (Math.random() < drop.chance) {
         if (killer instanceof Player && killer.isValid) {
           giveOrDrop(killer, drop.item, 1);
         } else if (dim && loc) {
-          dim.spawnItem(new ItemStack(drop.item, 1), loc);
+          dim.spawnItem(createItemStack(drop.item, 1), loc);
         }
         specialMsg = ` §8| §eBotín especial (${drop.rarity}§e) obtenido!`;
         break;
@@ -225,7 +250,9 @@ export function createBossesModule(ctx) {
     const form = new ActionFormData()
       .title("Altar de Invocación")
       .body(`Fase actual: ${phase}. Elige el jefe a invocar (consume 1 Catalizador):`);
-    for (const [, d] of unlocked) form.button(`${d.name}\n§7HP base ${d.baseHp} · §6${d.coins} monedas`);
+    for (const [, d] of unlocked) {
+      form.button(`§0§l${d.name.replace(/§./g, "")}\n§8HP base ${d.baseHp} · §6${d.coins} M`, "textures/items/catalizador_jefe");
+    }
     const res = await form.show(player);
     if (!canApplyForm(player, res) || res.selection === undefined) return;
     if (!consumeMainhand(player, 1)) return;
@@ -235,17 +262,24 @@ export function createBossesModule(ctx) {
   }
 
   async function openDevSpawnMenu(player) {
-    const entries = Object.entries(BOSS_DEFS);
-    const form = new ActionFormData().title("§dDev · Invocar Jefe");
-    for (const [, d] of entries) form.button(d.name);
+    const options = [
+      ["frostbite_alfa", null, "§1§lFrostbite Alfa (Fase 1)"],
+      ["wither_ceniza", null, "§0§lWither de Ceniza (Fase 2)"],
+      ["warden_abismo", null, "§3§lWarden del Abismo (Fase 3)"],
+      ["dragon_errante", "escarcha", "§1§lDragón de Escarcha (Fase 3)"],
+      ["dragon_errante", "ceniza", "§4§lDragón de Ceniza (Fase 3)"],
+      ["dragon_errante", "ancestral", "§5§lDragón Ancestral (Fase 3)"],
+    ];
+    const form = new ActionFormData().title("Dev · Invocar Jefe");
+    for (const [, , label] of options) form.button(label, "textures/items/catalizador_jefe");
     const res = await form.show(player);
     if (!canApplyForm(player, res) || res.selection === undefined) return;
     clearActiveBosses();
-    const [key] = entries[res.selection];
-    spawnBoss(key, player.dimension, { x: player.location.x + 6, y: player.location.y, z: player.location.z + 6 });
+    const [key, variant] = options[res.selection];
+    spawnBoss(key, player.dimension, { x: player.location.x + 6, y: player.location.y, z: player.location.z + 6 }, variant);
   }
 
-  // Habilidades periódicas de jefes (sin romper bloques) y limpieza por inactividad.
+  // Habilidades periódicas de jefes, fase de furia y caos controlado lejos del spawn.
   system.runInterval(() => {
     for (const [id, info] of activeBosses) {
       const boss = info.entity;
@@ -261,11 +295,20 @@ export function createBossesModule(ctx) {
         world.sendMessage(`§7[Jefe] ${boss.nameTag} §7se retiró por inactividad.`);
         continue;
       }
+
+      const hp = boss.getComponent("minecraft:health");
+      if (!info.enraged && hp && hp.currentValue <= hp.effectiveMax * 0.5) {
+        info.enraged = true;
+        boss.addEffect("speed", 20 * 60 * 10, { amplifier: 0 });
+        boss.addEffect("strength", 20 * 60 * 10, { amplifier: 0 });
+        dimSound(boss.dimension, "mob.wither.death", boss.location, { volume: 1.0, pitch: 1.3 });
+        world.sendMessage(`§c§l[Furia] ${boss.nameTag} §cha entrado en furia (<50% HP)!`);
+      }
+
       const loc = boss.location;
       const target = boss.dimension.getPlayers({ location: loc, maxDistance: 40 })[0];
       if (!target) continue;
 
-      // Actualiza pin en radar.
       ctx.radar.setGlobalPin({
         id: info.pinId,
         kind: "boss",
@@ -277,19 +320,43 @@ export function createBossesModule(ctx) {
         expiresAt: Date.now() + 20 * 60 * 1000,
       });
 
-      // Mantiene a jefes voladores cerca del combate en el Overworld.
       if (info.defKey === "dragon_errante" || info.defKey === "wither_ceniza") {
         const dx = target.location.x - loc.x;
         const dy = (target.location.y + 4) - loc.y;
         const dz = target.location.z - loc.z;
         const dist = Math.hypot(dx, dy, dz) || 1;
         if (dist > 7) {
-          boss.applyImpulse({ x: (dx / dist) * 0.25, y: Math.max(-0.18, Math.min(0.22, (dy / dist) * 0.25)), z: (dz / dist) * 0.25 });
+          boss.applyImpulse({
+            x: (dx / dist) * 0.25,
+            y: Math.max(-0.18, Math.min(0.22, (dy / dist) * 0.25)),
+            z: (dz / dist) * 0.25,
+          });
         }
       }
 
       if (system.currentTick - info.lastActionTick < 90) continue;
       info.lastActionTick = system.currentTick;
+      const chaosAllowed = ctx.season.getPhase() >= 2 && !isSpawnProtected(loc, 150);
+
+      if (info.defKey === "wither_ceniza") {
+        try {
+          boss.dimension.createExplosion(target.location, 1.8, { breaksBlocks: chaosAllowed, causesFire: false, source: boss });
+        } catch {
+          // Fuera de límites.
+        }
+      } else if (info.defKey === "dragon_errante" && (info.variant?.key === "ceniza" || info.variant?.key === "ancestral")) {
+        try {
+          boss.dimension.spawnEntity("minecraft:lightning_bolt", target.location);
+          boss.dimension.createExplosion(target.location, 1.5, {
+            breaksBlocks: chaosAllowed,
+            causesFire: info.variant?.key === "ceniza",
+            source: boss,
+          });
+        } catch {
+          // Fuera de límites.
+        }
+      }
+
       const nearby = boss.dimension.getPlayers({ location: loc, maxDistance: 12 });
       for (const p of nearby) {
         if (info.defKey === "frostbite_alfa") {
@@ -301,6 +368,7 @@ export function createBossesModule(ctx) {
         } else if (info.defKey === "warden_abismo") {
           p.addEffect("darkness", 100, { amplifier: 0 });
           p.applyDamage(7, { cause: EntityDamageCause.sonicBoom, damagingEntity: boss });
+          dimSound(boss.dimension, "mob.warden.sonic_boom", loc, { volume: 1.0 });
         } else if (info.defKey === "dragon_errante") {
           const eff = info.variant?.effect ?? "slowness";
           p.addEffect(eff, 80, { amplifier: 1 });
@@ -310,7 +378,6 @@ export function createBossesModule(ctx) {
     }
   }, 20);
 
-  // Refuerzos optimizados de Luna de Sangre usando EntityEquippableComponent.
   world.afterEvents.entitySpawn.subscribe(({ entity, cause }) => {
     if (!bloodMoonActive || cause !== EntityInitializationCause.Spawned || entity.typeId !== "minecraft:zombie"
       || entity.dimension.id !== OVERWORLD) return;
@@ -339,7 +406,6 @@ export function createBossesModule(ctx) {
     });
   });
 
-  // Recupera seguimiento de jefes tras reinicio o recarga de chunks.
   world.afterEvents.entityLoad.subscribe(({ entity }) => {
     if (!entity.hasTag("srv_boss") || activeBosses.has(entity.id)) return;
     const defKey = String(entity.getDynamicProperty("boss_def") ?? "");
@@ -353,6 +419,7 @@ export function createBossesModule(ctx) {
       variant,
       pinId: `boss_${entity.id}`,
       contributors: new Set(),
+      enraged: false,
       lastActionTick: system.currentTick,
       spawnedTick: system.currentTick,
     });
@@ -377,7 +444,6 @@ export function createBossesModule(ctx) {
     }
   });
 
-  // Programador automático de eventos y apariciones raras de jefes por fase real.
   system.runInterval(() => {
     const time = world.getTimeOfDay();
     if (bloodMoonActive && (time < 12500 || time >= 23000)) endBloodMoon();
@@ -388,19 +454,16 @@ export function createBossesModule(ctx) {
     const owPlayers = world.getPlayers().filter((p) => p.isValid && p.dimension.id === OVERWORLD);
     if (!owPlayers.length) return;
 
-    // Luna de Sangre automática (Fase 2+, ~25 % por noche, máx 1 cada 3 días MC).
     if (phase >= 2 && !bloodMoonActive && time >= 13000 && time < 14000 && mcDay - lastBloodMoonDay >= 3) {
       lastBloodMoonDay = mcDay;
       if (Math.random() < 0.3) triggerBloodMoon(false);
     }
 
-    // Trineo Caído / Suministros (Fase 1+, máx 1 cada 45 min).
     if (phase >= 1 && system.currentTick - lastSupplyTick > 20 * 60 * 45 && Math.random() < 0.08) {
       const host = owPlayers[Math.floor(Math.random() * owPlayers.length)];
       spawnSupplyDropNear(host);
     }
 
-    // Aparición aleatoria poco frecuente de jefes lejos del spawn (Fase 1+, máx 1 cada 4 días MC).
     if (phase >= 1 && activeBosses.size === 0 && mcDay - lastAutoBossDay >= 4 && Math.random() < 0.04) {
       const explorers = owPlayers.filter((p) => !isSpawnProtected(p.location, 220));
       if (!explorers.length) return;
@@ -421,6 +484,7 @@ export function createBossesModule(ctx) {
     spawnBoss,
     clearActiveBosses,
     triggerBloodMoon,
+    endBloodMoon,
     spawnSupplyDropNear,
     useCatalyst,
     openDevSpawnMenu,

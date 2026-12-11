@@ -4,7 +4,7 @@
     "description": {
       "identifier": "realm_modpack:mercader",
       "materials": { "default": "entity_alphatest" },
-      "textures": { "default": "textures/entity/villager2/villager" },
+      "textures": { "default": "textures/entity/wandering_trader" },
       "geometry": { "default": "geometry.villager_v2" },
       "render_controllers": ["controller.render.default"]
     }

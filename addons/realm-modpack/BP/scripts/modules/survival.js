@@ -253,5 +253,9 @@ export function createSurvivalModule(ctx) {
     }
   }, 40);
 
-  return {};
+  return {
+    spawnWaveForDev(player) {
+      return spawnWaveNear(player, Math.max(1, ctx.season.getPhase()), [player]);
+    },
+  };
 }

@@ -1,11 +1,17 @@
 import { Player, system, world } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
-import { CONTRACTS, PHASE_NAMES, SHOP_CATALOG } from "../config.js";
-import { canApplyForm, dimKey, giveOrDrop, safeJson } from "../core/utils.js";
+import { CONTRACTS, ITEM_META, PHASE_NAMES, SHOP_CATALOG } from "../config.js";
+import { canApplyForm, dimKey, giveOrDrop, playSoundSafe, safeJson } from "../core/utils.js";
 
 const COINS_OBJ = "srv_coins";
 const CONTRACT_KEY = "rmp_contracts";
 const BLOCKED_TRADERS = new Set(["minecraft:villager_v2", "minecraft:villager", "minecraft:wandering_trader"]);
+
+const CATEGORIES = [
+  { key: "arsenal", label: "§1§lArsenal y Reliquias", icon: "textures/items/espada_matadragones" },
+  { key: "viaje", label: "§5§lViaje y Catalizadores", icon: "textures/items/piedra_enlace" },
+  { key: "provisiones", label: "§2§lProvisiones y Navidad", icon: "textures/items/caja_navidad" },
+];
 
 export function createEconomyModule(ctx) {
   const openShops = new Set();
@@ -40,6 +46,10 @@ export function createEconomyModule(ctx) {
     return true;
   }
 
+  function resetCoins(player) {
+    setCoins(player, 0);
+  }
+
   function getContractState(player) {
     const day = ctx.season.getRealDay();
     const state = safeJson(player.getDynamicProperty(CONTRACT_KEY), null);
@@ -60,11 +70,21 @@ export function createEconomyModule(ctx) {
     state.progress[key] = next;
     player.setDynamicProperty(CONTRACT_KEY, JSON.stringify(state));
     if (prev < contract.goal && next >= contract.goal) {
-      player.sendMessage(`§a[Contrato listo] §f${contract.label}§a. Reclama §6${contract.reward} monedas §aen cualquier Tienda NPC.`);
+      playSoundSafe(player, "random.orb", { volume: 0.7, pitch: 1.2 });
+      player.sendMessage(`§a[Contrato listo] §f${contract.label}§a. Reclama §6${contract.reward} monedas §aen una Tienda NPC.`);
     }
   }
 
-  function spawnMerchantAt(dimension, location, title = "Mercader del Gremio") {
+  function completeAllContracts(player) {
+    const state = getContractState(player);
+    for (const c of CONTRACTS) {
+      state.progress[c.key] = c.goal;
+      state.claimed[c.key] = false;
+    }
+    player.setDynamicProperty(CONTRACT_KEY, JSON.stringify(state));
+  }
+
+  function spawnMerchantAt(dimension, location, title = "Mercado del Gremio") {
     const existing = dimension.getEntities({
       type: "realm_modpack:mercader",
       location,
@@ -97,41 +117,83 @@ export function createEconomyModule(ctx) {
     try {
       const phase = ctx.season.getPhase();
       const form = new ActionFormData()
-        .title("Tienda del Gremio")
-        .body(`§7Monedas: §6${getCoins(player)}\n§7Etapa actual: §eFase ${phase} · ${PHASE_NAMES[phase]}\n§7El catálogo mejora automáticamente según los días reales.`)
-        .button("§aComprar artículos desbloqueados")
-        .button("§eContratos del día")
-        .button("§bTransferir monedas a otro jugador");
+        .title("Mercado del Gremio")
+        .body(`§7Saldo: §6${getCoins(player)} Monedas\n§7Etapa real: §eFase ${phase} · ${PHASE_NAMES[phase]}\n§7El stock top se desbloquea automáticamente por días reales.`)
+        .button(CATEGORIES[0].label, CATEGORIES[0].icon)
+        .button(CATEGORIES[1].label, CATEGORIES[1].icon)
+        .button(CATEGORIES[2].label, CATEGORIES[2].icon)
+        .button("§4§lContratos del Gremio", "textures/items/pergamino_retorno")
+        .button("§0§lEnviar Monedas", "textures/items/emerald");
 
       const res = await form.show(player);
       if (!canApplyForm(player, res)) return;
-      if (res.selection === 0) await openBuyMenu(player, phase);
-      else if (res.selection === 1) await openContractsMenu(player);
-      else if (res.selection === 2) await openTransferMenu(player);
+      if (res.selection !== undefined && res.selection < 3) {
+        await openCategoryMenu(player, CATEGORIES[res.selection], phase);
+      } else if (res.selection === 3) {
+        await openContractsMenu(player);
+      } else if (res.selection === 4) {
+        await openTransferMenu(player);
+      }
     } finally {
       openShops.delete(player.id);
     }
   }
 
-  async function openBuyMenu(player, phase) {
-    const available = SHOP_CATALOG.filter((item) => item.phase <= phase);
-    const lockedCount = SHOP_CATALOG.length - available.length;
+  async function openCategoryMenu(player, cat, phase) {
+    const items = SHOP_CATALOG.filter((i) => i.category === cat.key);
     const form = new ActionFormData()
-      .title("Catálogo de Temporada")
-      .body(`§7Tus monedas: §6${getCoins(player)}${lockedCount ? `\n§8(${lockedCount} artículos top bloqueados hasta próximas fases reales)` : ""}`);
-    for (const item of available) {
-      form.button(`${item.name}\n§6${item.price} monedas §8· Fase ${item.phase}`);
+      .title(cat.label.replace(/§./g, ""))
+      .body(`§7Tu saldo: §6${getCoins(player)} Monedas\n§7Selecciona un artículo para ver su ficha y poderes.`);
+    for (const item of items) {
+      const unlocked = item.phase <= phase;
+      const state = unlocked ? `§2${item.price} M · Disponible` : `§8Bloqueado · Fase ${item.phase}`;
+      form.button(`§0§l${item.name}\n${state}`, item.icon);
     }
     const res = await form.show(player);
     if (!canApplyForm(player, res) || res.selection === undefined) return;
-    const chosen = available[res.selection];
+    const chosen = items[res.selection];
     if (!chosen) return;
-    if (!spendCoins(player, chosen.price)) {
-      player.sendMessage(`§cTe faltan monedas. Necesitas §6${chosen.price} §cy tienes §6${getCoins(player)}§c.`);
+    if (chosen.phase > phase) {
+      player.sendMessage(`§eEste artículo se desbloquea en la §fFase ${chosen.phase} (${PHASE_NAMES[chosen.phase]})§e.`);
       return;
     }
-    giveOrDrop(player, chosen.id, chosen.count);
-    player.sendMessage(`§aCompraste §f${chosen.name} §apor §6${chosen.price} monedas§a.`);
+    await openItemDetail(player, chosen);
+  }
+
+  async function openItemDetail(player, item) {
+    const coins = getCoins(player);
+    const meta = ITEM_META[item.id];
+    const loreLines = meta?.lore?.length ? meta.lore : [item.desc];
+    const body = [
+      `§e${item.name}`,
+      `§7${meta?.summary ?? item.desc}`,
+      "",
+      ...loreLines,
+      "",
+      `§7Precio: §6${item.price} Monedas`,
+      `§7Tu saldo: §f${coins} §8-> §e${coins - item.price} tras compra`,
+    ].join("\n");
+
+    const form = new ActionFormData()
+      .title("Ficha del Artículo")
+      .body(body)
+      .button(coins >= item.price ? `§2§lComprar (${item.price} Monedas)` : "§4§lSaldo Insuficiente", item.icon)
+      .button("§0Volver al Mercado");
+
+    const res = await form.show(player);
+    if (!canApplyForm(player, res) || res.selection !== 0) return;
+    if (!spendCoins(player, item.price)) {
+      player.sendMessage(`§cTe faltan monedas. Necesitas §6${item.price} §cy tienes §6${getCoins(player)}§c.`);
+      return;
+    }
+    giveOrDrop(player, item.id, item.count);
+    playSoundSafe(player, "random.levelup", { volume: 0.7, pitch: 1.25 });
+    player.sendMessage(`§aCompraste §f${item.name} §apor §6${item.price} monedas§a.`);
+  }
+
+  function progressBar(cur, goal) {
+    const filled = Math.round((Math.min(cur, goal) / goal) * 5);
+    return "§a" + "■".repeat(filled) + "§7" + "□".repeat(5 - filled);
   }
 
   async function openContractsMenu(player) {
@@ -141,8 +203,12 @@ export function createEconomyModule(ctx) {
       .body("Completa retos diarios y reclama monedas justas.");
     for (const c of CONTRACTS) {
       const prog = Number(state.progress[c.key] ?? 0);
-      const status = state.claimed[c.key] ? "§8[Reclamado]" : prog >= c.goal ? "§a[RECLAMAR]" : `§e[${prog}/${c.goal}]`;
-      form.button(`${c.label}\n${status} §6+${c.reward} monedas`);
+      const status = state.claimed[c.key]
+        ? "§8[Reclamado]"
+        : prog >= c.goal
+          ? "§2§l[RECLAMAR]"
+          : `${progressBar(prog, c.goal)} §8(${prog}/${c.goal})`;
+      form.button(`§0§l${c.label}\n${status} §6+${c.reward} M`, "textures/items/pergamino_retorno");
     }
     const res = await form.show(player);
     if (!canApplyForm(player, res) || res.selection === undefined) return;
@@ -159,6 +225,7 @@ export function createEconomyModule(ctx) {
     state.claimed[chosen.key] = true;
     player.setDynamicProperty(CONTRACT_KEY, JSON.stringify(state));
     grantCoins(player, chosen.reward, "Contrato");
+    playSoundSafe(player, "random.levelup", { volume: 0.7, pitch: 1.1 });
     player.sendMessage(`§aContrato completado: §6+${chosen.reward} monedas§a.`);
   }
 
@@ -174,7 +241,7 @@ export function createEconomyModule(ctx) {
       return;
     }
     const m = await new ModalFormData()
-      .title("Transferir monedas")
+      .title("Transferir Monedas")
       .dropdown("Jugador destino", others.map((p) => p.name), { defaultValueIndex: 0 })
       .textField(`Cantidad (disponible: ${balance})`, "10", { defaultValue: "10" })
       .submitButton("Enviar")
@@ -191,6 +258,7 @@ export function createEconomyModule(ctx) {
       return;
     }
     grantCoins(target, amount, `De ${player.name}`);
+    playSoundSafe(target, "random.orb", { volume: 0.8, pitch: 1.2 });
     player.sendMessage(`§aEnviaste §6${amount} monedas §aa §f${target.name}§a.`);
   }
 
@@ -202,7 +270,7 @@ export function createEconomyModule(ctx) {
       event.cancel = true;
       system.run(() => {
         if (player.isValid) {
-          player.onScreenDisplay.setActionBar("§eComercio con aldeanos desactivado · Usa las Tiendas del Gremio");
+          player.onScreenDisplay.setActionBar("§eComercio con aldeanos desactivado · Busca Mercados del Gremio");
         }
       });
       return;
@@ -217,7 +285,9 @@ export function createEconomyModule(ctx) {
     getCoins,
     grantCoins,
     spendCoins,
+    resetCoins,
     recordContractProgress,
+    completeAllContracts,
     spawnMerchantAt,
     openShopMenu,
   };

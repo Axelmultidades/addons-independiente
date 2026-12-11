@@ -1,4 +1,5 @@
 import { EquipmentSlot, ItemStack, world } from "@minecraft/server";
+import { ITEM_META } from "../config.js";
 
 const UNSAFE_SURFACE = new Set([
   "minecraft:water", "minecraft:flowing_water", "minecraft:lava", "minecraft:flowing_lava",
@@ -43,7 +44,7 @@ export function isSpawnProtected(location, radius = 64) {
 function isPassable(block) {
   if (!block) return false;
   return block.isAir || block.typeId === "minecraft:snow_layer"
-    || block.typeId.includes("grass") && !block.typeId.includes("block")
+    || (block.typeId.includes("grass") && !block.typeId.includes("block"))
     || block.typeId.includes("fern") || block.typeId.includes("flower");
 }
 
@@ -77,8 +78,21 @@ export function findSafeSurface(dimension, x, z, refY = null, maxDy = 14) {
   return null;
 }
 
-export function giveOrDrop(player, itemId, count = 1) {
+export function createItemStack(itemId, count = 1) {
   const stack = new ItemStack(itemId, count);
+  const meta = ITEM_META[itemId];
+  if (meta?.lore?.length) {
+    try {
+      stack.setLore(meta.lore);
+    } catch {
+      // Ignora si el motor restringe lore en este tipo de ítem.
+    }
+  }
+  return stack;
+}
+
+export function giveOrDrop(player, itemId, count = 1) {
+  const stack = createItemStack(itemId, count);
   const inv = player.getComponent("minecraft:inventory")?.container;
   const leftover = inv ? inv.addItem(stack) : stack;
   if (leftover) player.dimension.spawnItem(leftover, player.location);
@@ -95,6 +109,14 @@ export function consumeMainhand(player, amount = 1) {
     eq.setEquipment(EquipmentSlot.Mainhand, item);
   }
   return true;
+}
+
+export function playSoundSafe(playerOrDim, soundId, opts = {}) {
+  try {
+    playerOrDim.playSound(soundId, opts);
+  } catch {
+    // Sonido opcional.
+  }
 }
 
 export function canApplyForm(player, res) {
